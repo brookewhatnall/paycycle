@@ -61,7 +61,8 @@ def cmd_import(conn, args):
 def cmd_summary(conn, args):
     s = reports.summary(conn, _date_arg(args.cycle), today=date.today())
     t, c = s["totals"], s["cycle"]
-    lines = [f"{c['label']} · day {c['day']} of {c['days']}" + (f" (data up to {c['coverage_until']})" if c["partial"] else "")]
+    cov = f" (data up to {c['coverage_until']})" if c["coverage_until"] else " (no statements imported yet)"
+    lines = [f"{c['label']} · day {c['day']} of {c['days']}" + (cov if c["partial"] else "")]
     lines.append(f"Spent {fmt_eur(t['spent'])} · last cycle at this point {fmt_eur(t['spent_prev_same_day'])}"
                  f" · full last cycle {fmt_eur(t['spent_prev_full'])}")
     if t["budgeted"] or t["planned"]:
