@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paycycle: a budget that runs from payday to payday</title>
+<style>
+:root {
+  --bg: #060918; --panel: #10152f; --line: rgba(170, 185, 255, .16); --line-2: rgba(180, 195, 255, .28);
+  --text: #eef1ff; --muted: #aab4de; --dim: #8490bd;
+  --accent: #6ff7e0; --accent-2: #a78bfa; --sky: #8fd3ff; --warn: #ffd27a; --crit: #ff7d9d; --ok: #7df0a6;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: var(--font); -webkit-font-smoothing: antialiased; }
+body { overflow: hidden; }
+body::before {
+  content: ""; position: fixed; inset: -30%; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(30% 36% at 20% 24%, rgba(45, 212, 191, .20), transparent 72%),
+    radial-gradient(30% 36% at 80% 20%, rgba(124, 92, 255, .26), transparent 72%),
+    radial-gradient(36% 40% at 64% 88%, rgba(236, 90, 214, .13), transparent 72%);
+}
+/* a fixed 1280x720 stage, scaled to fit the window */
+.stage { position: absolute; left: 50%; top: 50%; width: 1280px; height: 720px; transform-origin: 0 0; z-index: 1; }
+.slide {
+  position: absolute; inset: 0; padding: 64px 80px 72px; display: flex; flex-direction: column; gap: 24px;
+  opacity: 0; visibility: hidden; transform: translateY(8px); transition: opacity .28s ease, transform .28s ease, visibility 0s .28s;
+}
+.slide.on { opacity: 1; visibility: visible; transform: none; transition: opacity .28s ease, transform .28s ease; }
+.kicker { font-size: 15px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0; font-size: 84px; line-height: 1; letter-spacing: -.035em; font-weight: 750; }
+h2 { margin: 0; font-size: 50px; line-height: 1.08; letter-spacing: -.025em; font-weight: 720; max-width: 22ch; }
+h3 { margin: 0 0 6px; font-size: 22px; letter-spacing: -.01em; }
+p, li { font-size: 23px; line-height: 1.45; color: var(--muted); margin: 0; }
+strong { color: var(--text); font-weight: 650; }
+.lede { font-size: 30px; line-height: 1.35; color: var(--muted); max-width: 30ch; }
+ul.list { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+ul.list li { padding-left: 28px; position: relative; }
+ul.list li::before { content: ""; position: absolute; left: 0; top: .62em; width: 12px; height: 2px; background: var(--accent); }
+code, .mono { font-family: var(--mono); font-size: .86em; color: var(--text); }
+.grad { background: linear-gradient(90deg, var(--accent), var(--sky) 60%, var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; flex: 1; min-height: 0; }
+.cols.wide { grid-template-columns: 5fr 7fr; }
+.card { border: 1px solid var(--line); border-radius: 18px; padding: 22px 24px; background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02)); }
+.card p { font-size: 20px; }
+.shot { display: block; width: 100%; border-radius: 14px; border: 1px solid var(--line-2); box-shadow: 0 24px 60px rgba(0, 0, 0, .45); }
+.shot-wrap { min-height: 0; display: flex; align-items: flex-start; justify-content: center; }
+.shot-wrap .shot { max-height: 520px; width: auto; max-width: 100%; }
+.mark { width: 64px; height: 64px; border-radius: 50%; background: conic-gradient(from 200deg, var(--accent), var(--sky), var(--accent-2), transparent 80%, var(--accent));
+  -webkit-mask: radial-gradient(circle, transparent 15px, #000 16px); mask: radial-gradient(circle, transparent 15px, #000 16px); }
+.title-slide { justify-content: center; gap: 28px; }
+.title-slide > :not(.hero-shot) { position: relative; z-index: 1; max-width: 640px; }
+.hero-shot { position: absolute; right: -90px; top: 150px; width: 690px; border-radius: 14px; border: 1px solid var(--line-2);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .55); transform: perspective(1600px) rotateY(-16deg) rotateX(4deg); transform-origin: 100% 50%; opacity: .92; }
+.title-row { display: flex; align-items: center; gap: 22px; }
+.meta { display: flex; gap: 12px; flex-wrap: wrap; }
+.pill { border: 1px solid var(--line-2); border-radius: 999px; padding: 8px 16px; font-size: 17px; color: var(--muted); }
+/* the cycle timeline */
+.timeline { position: relative; margin: 26px 0 8px; height: 150px; }
+.tl-bar { position: absolute; left: 0; right: 0; top: 60px; height: 14px; border-radius: 8px; background: rgba(255,255,255,.08); }
+.tl-cal { position: absolute; top: 18px; height: 10px; border-radius: 6px; background: rgba(170,185,255,.28); }
+.tl-pay { position: absolute; top: 60px; height: 14px; border-radius: 8px; background: linear-gradient(90deg, var(--accent), var(--sky)); }
+.tl-tick { position: absolute; top: 48px; width: 2px; height: 38px; background: var(--accent); }
+.tl-label { position: absolute; font-size: 17px; color: var(--muted); transform: translateX(-50%); white-space: nowrap; }
+.tl-label.top { top: -8px; color: var(--dim); }
+.tl-label.bot { top: 96px; }
+.tl-label strong { color: var(--accent); }
+.formula { font-family: var(--mono); font-size: 21px; line-height: 1.7; color: var(--text); background: rgba(0,0,0,.28); border: 1px solid var(--line); border-radius: 14px; padding: 18px 22px; white-space: pre; }
+.formula .c { color: var(--dim); }
+.num { font-variant-numeric: tabular-nums; }
+.flow { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.box { border: 1px solid var(--line-2); border-radius: 14px; padding: 14px 18px; background: rgba(16, 21, 47, .8); min-width: 150px; }
+.box b { display: block; font-size: 20px; color: var(--text); }
+.box span { font-size: 15px; color: var(--dim); }
+.box.hl { border-color: rgba(111, 247, 224, .6); box-shadow: 0 0 0 1px rgba(111,247,224,.25) inset; }
+.arrow { color: var(--accent); font-size: 26px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+.grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; }
+table.t { border-collapse: collapse; font-size: 20px; width: 100%; }
+table.t td, table.t th { padding: 9px 12px; border-bottom: 1px solid var(--line); text-align: left; color: var(--muted); }
+table.t th { color: var(--dim); font-size: 15px; text-transform: uppercase; letter-spacing: .1em; font-weight: 650; }
+table.t td:first-child { color: var(--text); }
+pre.cmd { margin: 0; font-family: var(--mono); font-size: 22px; line-height: 1.65; background: rgba(0,0,0,.32); border: 1px solid var(--line); border-radius: 16px; padding: 22px 26px; color: var(--text); }
+pre.cmd .p { color: var(--accent); user-select: none; }
+pre.cmd .c { color: var(--dim); }
+/* chrome */
+.bar { position: fixed; left: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, var(--accent), var(--sky)); transition: width .28s ease; z-index: 3; }
+.nav { position: fixed; right: 18px; bottom: 14px; display: flex; align-items: center; gap: 8px; z-index: 3; font-size: 14px; color: var(--dim); }
+.nav button { font: inherit; color: var(--text); background: rgba(16, 21, 47, .8); border: 1px solid var(--line-2); border-radius: 10px; width: 36px; height: 32px; cursor: pointer; }
+.nav button:hover { border-color: var(--accent); }
+.nav button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hint { position: fixed; left: 18px; bottom: 16px; font-size: 13px; color: var(--dim); z-index: 3; }
+@media (prefers-reduced-motion: reduce) { .slide, .slide.on, .bar { transition: none; } }
+@media print {
+  @page { size: 1280px 720px; margin: 0; }
+  body { overflow: visible; }
+  body::before, .nav, .bar, .hint { display: none; }
+  .stage { position: static; transform: none !important; width: auto; height: auto; }
+  .slide { position: relative; width: 1280px; height: 720px; opacity: 1; visibility: visible; transform: none; page-break-after: always; break-after: page; background: var(--bg); }
+}
+</style>
+</head>
+<body>
+<main class="stage" id="stage" aria-live="polite">
+
+<section class="slide title-slide" aria-label="Paycycle">
+  <div class="title-row"><span class="mark" aria-hidden="true"></span><h1>Paycycle</h1></div>
+  <p class="lede">A budget that runs from <strong class="grad">payday to payday</strong>, on your own computer.</p>
+  <img class="hero-shot" src="screenshots/overview-desktop.png" alt="">
+  <div class="meta"><span class="pill">Open source, MIT</span><span class="pill">Python + SQLite</span><span class="pill">No bank login</span><span class="pill">v0.1.0</span></div>
+</section>
+
+<section class="slide" aria-label="The problem">
+  <div class="kicker">The problem</div>
+  <h2>Your money arrives on payday. Your budget app thinks in calendar months.</h2>
+  <div class="cols">
+    <ul class="list">
+      <li>Paid on the 25th? A calendar month starts with last month's salary already half spent, and ends right after the new one lands.</li>
+      <li>"How much can I still spend?" has no clean answer when the month and the money do not line up.</li>
+      <li>Most budgeting apps want a live connection to your bank and keep your history on their servers.</li>
+    </ul>
+    <div class="card">
+      <h3>What I wanted</h3>
+      <p>One number I can trust before payday, categories that sort themselves after the first time, and my statements staying on my own machine.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide" aria-label="The idea">
+  <div class="kicker">The idea</div>
+  <h2>The budget month is the <span class="grad">pay cycle</span>.</h2>
+  <div class="timeline" aria-hidden="true">
+    <span class="tl-label top" style="left:2%">1 Nov</span><span class="tl-cal" style="left:0%;width:48%"></span>
+    <span class="tl-label top" style="left:51%">1 Dec</span><span class="tl-cal" style="left:49%;width:51%"></span>
+    <span class="tl-pay" style="left:14.4%;width:49.4%"></span>
+    <span class="tl-tick" style="left:14.4%"></span><span class="tl-tick" style="left:63.8%"></span>
+    <span class="tl-label bot" style="left:14.4%"><strong>Payday</strong> 10 Nov</span>
+    <span class="tl-label bot" style="left:63.8%"><strong>Next payday</strong> 10 Dec</span>
+    <span class="tl-label bot" style="left:39.1%">one cycle: 10 Nov to 9 Dec</span>
+    <span class="tl-label bot" style="left:88%;color:var(--dim)">calendar months above</span>
+  </div>
+  <div class="grid3">
+    <div class="card"><h3>Set your payday</h3><p>Any day from 1 to 28. Every total, chart and budget follows it.</p></div>
+    <div class="card"><h3>Compare like with like</h3><p>Day 18 of this cycle against day 18 of the last one, not the 18th of the month.</p></div>
+    <div class="card"><h3>Plan per cycle</h3><p>Budgets carry forward until you change them. Past cycles keep theirs.</p></div>
+  </div>
+</section>
+
+<section class="slide" aria-label="Overview screen">
+  <div class="kicker">Demo · Overview</div>
+  <div class="cols wide">
+    <div style="display:grid;gap:20px">
+      <h2 style="font-size:42px">One number before payday.</h2>
+      <ul class="list">
+        <li><strong>Safe to spend</strong>: what is left in your budgets, minus bills still due that no budget covers.</li>
+        <li><strong>Per day</strong> until the next payday.</li>
+        <li><strong>This cycle against the last</strong>, as a running total and day by day.</li>
+        <li><strong>Where it went</strong>, by group, with what is left in each.</li>
+      </ul>
+    </div>
+    <div class="shot-wrap"><img class="shot" src="screenshots/overview-desktop.png" alt="Paycycle overview with safe to spend, a running spending chart and spending by group"></div>
+  </div>
+</section>
+
+<section class="slide" aria-label="Phone layout and review">
+  <div class="kicker">Demo · Phone layout and Review</div>
+  <div class="cols wide" style="grid-template-columns: 3fr 9fr; gap: 32px">
+    <div class="shot-wrap"><img class="shot" src="screenshots/overview-phone.png" alt="Overview on a phone" style="max-height:560px"></div>
+    <div style="display:grid;gap:22px">
+      <img class="shot" src="screenshots/review.png" alt="Review queue grouping new merchants with suggested categories" style="max-height:440px;width:auto;max-width:100%">
+      <p>New merchants wait in one queue, grouped. Type a category, press Enter, and every payment from that merchant is filed and remembered.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide" aria-label="How categorisation learns">
+  <div class="kicker">How categorisation learns</div>
+  <h2>File a merchant once. Paycycle remembers.</h2>
+  <div class="cols">
+    <div style="display:grid;gap:18px">
+      <div class="flow">
+        <div class="box"><b class="mono">Online Order 4471023</b><span>description</span></div>
+        <span class="arrow">→</span>
+        <div class="box hl"><b class="mono">online order #</b><span>merchant key</span></div>
+      </div>
+      <p>Lowercase, Unicode normalised, digit runs (order numbers, terminal ids) folded to <code>#</code>. Every order from that shop shares one key.</p>
+    </div>
+    <ul class="list">
+      <li>Filing with "remember" writes a <strong>learned rule</strong> and files the merchant's other rows.</li>
+      <li>Your own rules: exact merchant, starts with, contains. The most specific match wins.</li>
+      <li>A choice made by hand is <strong>never overwritten</strong> by a rule.</li>
+      <li>Every import files new rows before you see them. The rest go to Review.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="slide" aria-label="Recurring detection">
+  <div class="kicker">Recurring detection</div>
+  <div class="cols wide">
+    <div style="display:grid;gap:18px">
+      <h2 style="font-size:42px">Bills find themselves.</h2>
+      <table class="t">
+        <tr><th>Cadence</th><th>Gap</th></tr>
+        <tr><td>Weekly</td><td class="num">7 ± 2 days</td></tr>
+        <tr><td>Fortnightly</td><td class="num">14 ± 3</td></tr>
+        <tr><td>Monthly</td><td class="num">30 ± 4</td></tr>
+        <tr><td>Quarterly</td><td class="num">91 ± 10</td></tr>
+        <tr><td>Yearly</td><td class="num">365 ± 20</td></tr>
+      </table>
+      <p style="font-size:19px">At least 3 payments, two thirds of the gaps on cadence, amounts within 50% of the median, and still active.</p>
+    </div>
+    <div class="shot-wrap"><img class="shot" src="screenshots/recurring.png" alt="Recurring payments: suggestions to confirm and tracked bills with due dates"></div>
+  </div>
+</section>
+
+<section class="slide" aria-label="Splits and rollover">
+  <div class="kicker">Splits and rollover</div>
+  <div class="grid2" style="flex:1">
+    <div style="display:grid;gap:16px;align-content:start">
+      <h3 style="font-size:30px">One payment, several categories</h3>
+      <div class="formula">Housemate payback  <span class="num">+€520</span>
+  Rent       <span class="num">+€475</span>  <span class="c">half the rent</span>
+  Groceries  <span class="num"> +€45</span>  <span class="c">shared shopping</span></div>
+      <p style="font-size:20px">Lines must add up to the payment. Next month's <span class="num">€520</span> from the same person is split the same way. A different amount waits for review.</p>
+    </div>
+    <div style="display:grid;gap:16px;align-content:start">
+      <h3 style="font-size:30px">Unspent budget carries over</h3>
+      <div class="formula">carried_in = available(last) − spent(last)
+available  = planned + carried_in
+
+<span class="c">Eating out:</span> <span class="num">€130 + €32 = €162</span>
+<span class="c">Groceries: </span> <span class="num">€320 − €35 = €285</span></div>
+      <p style="font-size:20px">Overspending carries too, as a smaller budget next cycle. Rollover is a switch per category.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide" aria-label="Goals">
+  <div class="kicker">Goals</div>
+  <div class="cols wide">
+    <div style="display:grid;gap:18px">
+      <h2 style="font-size:42px">Saving, measured three ways.</h2>
+      <ul class="list">
+        <li><strong>An account balance</strong>, such as a savings pocket. Interest counts.</li>
+        <li><strong>A savings category</strong>: the moves you file under it.</li>
+        <li><strong>By hand</strong>, for anything else.</li>
+      </ul>
+      <div class="formula" style="font-size:19px">per cycle = ceil(remaining / cycles left)</div>
+    </div>
+    <div class="shot-wrap"><img class="shot" src="screenshots/goals.png" alt="Three savings goals with progress bars and on-track badges"></div>
+  </div>
+</section>
+
+<section class="slide" aria-label="Privacy">
+  <div class="kicker">Privacy · local first</div>
+  <h2>Your statements never leave your machine.</h2>
+  <div class="grid3">
+    <div class="card"><h3>One SQLite file</h3><p>In your data folder, readable by your user only. Backed up before every import.</p></div>
+    <div class="card"><h3>No bank connection</h3><p>You export a CSV and import it. Nothing stores your bank login.</p></div>
+    <div class="card"><h3>No requests out</h3><p>The page loads nothing from other servers. A strict Content Security Policy enforces it.</p></div>
+  </div>
+  <div class="card" style="border-color:rgba(255,210,122,.35)">
+    <p><strong>There is no login.</strong> The server listens on 127.0.0.1, refuses unknown host names (421) and cross-site writes (403). To use it from your phone, put it behind a VPN or your own auth.</p>
+  </div>
+</section>
+
+<section class="slide" aria-label="Architecture">
+  <div class="kicker">Architecture</div>
+  <h2>Small on purpose.</h2>
+  <div class="flow" style="margin-top:6px">
+    <div class="box"><b>Statement CSV</b><span>Revolut today</span></div><span class="arrow">→</span>
+    <div class="box"><b>Parser</b><span>stable row ids</span></div><span class="arrow">→</span>
+    <div class="box"><b>Importer</b><span>rules · templates · recurring</span></div><span class="arrow">→</span>
+    <div class="box hl"><b>SQLite</b><span><code>ledger</code> view</span></div><span class="arrow">→</span>
+    <div class="box"><b>Reports + JSON API</b><span>FastAPI router</span></div><span class="arrow">→</span>
+    <div class="box"><b>budget.js</b><span>one file, no build</span></div>
+  </div>
+  <div class="grid3" style="margin-top:8px">
+    <div class="card"><h3>The ledger view</h3><p>One row per payment, or per split line. Every report reads money from it.</p></div>
+    <div class="card"><h3>Integer cents</h3><p>No floats anywhere. Signs follow the bank: negative is money out.</p></div>
+    <div class="card"><h3>Embeddable</h3><p><code>budgetTab.open(api)</code> plus the router drops into another app.</p></div>
+  </div>
+</section>
+
+<section class="slide" aria-label="Roadmap">
+  <div class="kicker">Roadmap</div>
+  <h2>Next</h2>
+  <div class="grid2">
+    <div class="card"><h3>More bank formats</h3><p>Each is a parser that turns a CSV into the same rows. A good first pull request.</p></div>
+    <div class="card"><h3>Multi-currency</h3><p>Other currencies are imported and listed today, but only EUR is added up.</p></div>
+    <div class="card"><h3>Optional login</h3><p>For reaching it from a phone without setting up a VPN.</p></div>
+    <div class="card"><h3>Settings screen</h3><p>Payday and counted accounts from the UI instead of the API.</p></div>
+  </div>
+</section>
+
+<section class="slide" aria-label="Get started">
+  <div class="kicker">Get started</div>
+  <h2>Two minutes with made-up data.</h2>
+  <pre class="cmd"><span class="p">$ </span>python3 -m venv .venv &amp;&amp; . .venv/bin/activate
+<span class="p">$ </span>pip install -e .
+<span class="p">$ </span>paycycle demo            <span class="c"># fictional merchants, about five cycles</span>
+<span class="p">$ </span>paycycle serve           <span class="c"># http://127.0.0.1:8780</span>
+<span class="p">$ </span>paycycle import statement.csv</pre>
+  <p>Docs: <code>README.md</code> · <code>docs/architecture.md</code> · <code>docs/importing.md</code> · <code>docs/api.md</code></p>
+</section>
+
+</main>
+<div class="bar" id="bar"></div>
+<div class="hint">← → to move · F for full screen</div>
+<nav class="nav" aria-label="Slides">
+  <button type="button" id="prev" aria-label="Previous slide">‹</button>
+  <span id="count" class="num">1 / 1</span>
+  <button type="button" id="next" aria-label="Next slide">›</button>
+</nav>
+<script>
+"use strict";
+(() => {
+  const stage = document.getElementById("stage");
+  const slides = [...stage.querySelectorAll(".slide")];
+  const bar = document.getElementById("bar"), count = document.getElementById("count");
+  let i = 0;
+  function fit() {
+    const s = Math.min(innerWidth / 1280, innerHeight / 720);
+    stage.style.transform = `scale(${s}) translate(-50%, -50%)`;
+  }
+  function show(n, push = true) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((el, k) => { el.classList.toggle("on", k === i); el.setAttribute("aria-hidden", String(k !== i)); });
+    bar.style.width = `${((i + 1) / slides.length) * 100}%`;
+    count.textContent = `${i + 1} / ${slides.length}`;
+    if (push) history.replaceState(null, "", `#${i + 1}`);
+  }
+  addEventListener("keydown", (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const k = e.key;
+    if (["ArrowRight", "ArrowDown", "PageDown", " ", "Enter"].includes(k)) { e.preventDefault(); show(i + 1); }
+    else if (["ArrowLeft", "ArrowUp", "PageUp", "Backspace"].includes(k)) { e.preventDefault(); show(i - 1); }
+    else if (k === "Home") show(0);
+    else if (k === "End") show(slides.length - 1);
+    else if (k === "f" || k === "F") { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); }
+  });
+  document.getElementById("prev").addEventListener("click", () => show(i - 1));
+  document.getElementById("next").addEventListener("click", () => show(i + 1));
+  addEventListener("resize", fit);
+  addEventListener("hashchange", () => show((parseInt(location.hash.slice(1), 10) || 1) - 1, false));
+  fit();
+  show((parseInt(location.hash.slice(1), 10) || 1) - 1, false);
+})();
+</script>
+</body>
+</html>
