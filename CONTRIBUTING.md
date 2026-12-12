@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping. Bug reports, bank parsers and small focused pull requests are all welcome.
+Bug reports, parsers for new bank formats and small, focused pull requests are welcome.
 
 ## Set up
 
@@ -12,7 +12,7 @@ python3 -m venv .venv
 pip install -e ".[dev]"
 ```
 
-Run the app against demo data while you work:
+Use the following commands for a fictional development budget. `--force` replaces an existing database at the path shown, so use that path only for demo data:
 
 ```sh
 paycycle --db /tmp/paycycle-dev.db demo --force
@@ -33,17 +33,17 @@ CI runs both on every push, with Python 3.11, 3.12 and 3.13.
 ## Guidelines
 
 - **Money is integer cents.** Never use floats for amounts. Parse with `money.to_cents()`.
-- **Read money from the `ledger` view**, not from `transactions` directly, so splits and zero rows are handled the same way as everywhere else.
+- **Read money from the `ledger` view**, not directly from `transactions`. The view handles splits and excludes rows where both the amount and fee are zero.
 - **Validate on the server.** `catalog.py`, `goals.py` and `rules.py` check every input. The browser is never trusted.
-- **Keep the UI dependency free.** `budget.js` is one plain file with no build step. Build DOM with `textContent` and attributes (no HTML strings), and set styles through the CSSOM, because the page runs under a CSP without `unsafe-inline`.
+- **Keep the UI dependency-free.** `budget.js` has no build step. Build the DOM with `textContent` and attributes rather than HTML strings. Set styles through the CSSOM because the page runs under a CSP without `unsafe-inline`.
 - **Scope CSS** under `#view-budget-root` and prefix classes with `bt-`, so the UI can be embedded in other pages.
 - **Never commit real financial data.** Test fixtures and demo data are made up. Use fictional merchants and round numbers.
 - Add or update tests with every change in behaviour.
 
 ## Adding a bank format
 
-See [docs/importing.md](docs/importing.md#adding-another-bank). A parser plus a synthetic fixture and tests is a self-contained pull request.
+See [docs/importing.md](docs/importing.md#adding-another-bank). Include a parser, a fictional fixture and tests in the same pull request.
 
 ## Commit messages
 
-Short imperative subject line ("Add N26 CSV parser"), then a body if the why is not obvious.
+Start with a short imperative subject line ("Add N26 CSV parser"). Add a body if the reason for the change is not obvious.

@@ -4,15 +4,15 @@ A local budgeting app where the month runs from payday to payday.
 
 ![Paycycle overview: budget left before payday, spending against last cycle, and where the money went](docs/screenshots/overview-desktop.png)
 
-Paycycle reads your bank's CSV statement, sorts payments into your categories, and shows what is left in your budgets before payday. It runs on your own computer, keeps everything in one SQLite file, and never connects to your bank.
+Import a Revolut CSV to see where your money went and what is left in your budgets before payday. Paycycle remembers how you categorise payments and stores your budget on your computer in a single SQLite file. It never connects to your bank.
 
 [Try the fictional demo](#quick-start) · [Add the optional agent skill](INSTALL.md) · [Release checks](docs/release.md)
 
 ## Why
 
 - **Budgets follow payday, not the calendar.** If you are paid on the 10th, your budget month is the 10th to the 9th. Every total, chart and budget uses that cycle. The start day is a setting (1 to 28).
-- **Local first.** Your statements stay on your machine in a single SQLite file. You do not need an account, and the web page loads nothing from other servers.
-- **No bank connection.** You export a CSV from your banking app and import it. Nothing holds your bank login.
+- **Runs on your computer.** You do not need a Paycycle account, and the web page loads nothing from other servers.
+- **No bank login.** Export a CSV from Revolut and import it into Paycycle. Paycycle never asks for your bank credentials.
 
 ## Features
 
@@ -21,11 +21,11 @@ Paycycle reads your bank's CSV statement, sorts payments into your categories, a
 | **Budget left before payday** | What is left in your budgets this cycle, minus bills still due that no budget covers, with an amount per day until payday. |
 | **Cycle comparison** | Spending so far against the same day of the last cycle, as a running total and day by day. |
 | **Learning categories** | File a payment once and Paycycle remembers the merchant. Later imports file it for you. You can add your own rules (exact merchant, starts with, contains). |
-| **Review queue** | New merchants wait in one list, grouped, so you file each one once instead of row by row. |
+| **Review queue** | Paycycle groups uncategorised payments by merchant so you can file them together. |
 | **Budget builder** | Groups, categories with colours, emoji or a logo, and a budget per category. A budget carries forward to later cycles until you change it. |
 | **Rollover** | Turn it on for a category and what you did not spend carries into the next cycle. Overspending carries too, as a negative amount. |
 | **Splits** | Spread one payment across several categories, such as a housemate paying back rent and shopping. The next payment from the same merchant with the same amount is split the same way. |
-| **Recurring payments** | Paycycle spots payments that repeat weekly, fortnightly, monthly, quarterly or yearly. Confirm the real ones and they count as bills due. |
+| **Recurring payments** | Paycycle suggests payments that repeat weekly, fortnightly, monthly, quarterly or yearly. Confirm the ones you expect to recur so they count as bills due. |
 | **Goals** | Track savings by an account's balance (such as a savings pocket), by a savings category, or by hand. With a target date you see what you need to put aside each cycle. |
 | **Weekly digest** | A short plain-text summary for a chat message or email. |
 | **Command line** | Import, file, list and summarise from the terminal, with JSON output for scripts. |
@@ -33,7 +33,7 @@ Paycycle reads your bank's CSV statement, sorts payments into your categories, a
 
 ### How the Overview totals fit together
 
-**Total spent** includes spending in budgeted categories and spending outside budgets. Outside spending includes both uncategorised outflows and spending filed to expense categories without a budget or rollover. It appears in spending charts but does not reduce your remaining budget.
+**Total spent** includes spending both in and outside budgets. Spending outside budgets includes uncategorised outflows and spending in expense categories without a budget or rollover. It appears in the spending charts but does not reduce what is left in your budgets.
 
 **Budget left before payday** starts with the planned amounts plus any positive or negative rollover, then subtracts spending in those budgeted categories and confirmed bills still due outside budgets. Bills filed in a budgeted category are not subtracted again. This is a budget figure, not your bank balance.
 
@@ -67,7 +67,9 @@ If you already have a source checkout or extracted source archive, start with `s
 
 The installer creates a new virtual environment and downloads Python dependencies. It does not initialize a budget or install an agent skill. If `.venv` already exists, choose another unused directory.
 
-Open <http://127.0.0.1:8781>. In Overview, find **Budget left before payday**. Then open Review or Goals to explore the fictional budget. Statement imports are disabled. The demo ignores your normal database settings and discards its temporary budget on a clean shutdown (Ctrl+C). Run `serve-demo` again for a fresh demo. If port 8781 is in use, pass `--port 8782` and open that port instead.
+Open <http://127.0.0.1:8781>. In Overview, find **Budget left before payday**, then open Review or Goals to explore the fictional budget. If port 8781 is in use, pass `--port 8782` and open that port instead.
+
+The demo blocks statement imports and ignores your normal database settings. Stop it with Ctrl+C to discard the temporary budget. Run `serve-demo` again for a fresh demo.
 
 On Windows, use `py -3 -m venv .venv`, then `.venv\Scripts\python.exe -m pip install .` and `.venv\Scripts\paycycle.exe serve-demo`.
 
@@ -86,7 +88,7 @@ For CLI examples below, activate the virtual environment and set `PAYCYCLE_DB` t
 
 ## Import your statement
 
-Paycycle reads Revolut's statement CSV today. In the Revolut app go to the account, then **Statement**, choose **Excel/CSV**, pick the date range and export.
+In the Revolut app, open the account and tap **Statement**. Choose **Excel/CSV**, select the date range and export the file.
 
 Then either drop the file on the **Import** screen or run:
 
@@ -94,7 +96,7 @@ Then either drop the file on the **Import** screen or run:
 paycycle import ~/Downloads/account-statement.csv
 ```
 
-Importing the same rows again is safe: existing rows are matched and updated (a pending payment that has since completed is updated, not duplicated). Paycycle backs up the database before every import.
+You can import statements with overlapping dates. Paycycle matches rows it has already imported and updates them if they have changed. For example, a payment that went from pending to complete stays on one row. Paycycle backs up the database before every import.
 
 [docs/importing.md](docs/importing.md) explains the columns, which accounts count toward spending, how moves to savings pockets are handled, and how to add a parser for another bank.
 
@@ -179,7 +181,7 @@ Python and SQLite on the server, one vanilla JavaScript file in the browser.
 
 - `revolut.py` parses the CSV into normalised rows with stable ids. `importer.py` inserts or updates them, applies rules and split templates, and runs recurring detection.
 - A SQL view, `ledger`, gives one row per payment, or one row per line of a split payment. Every report reads money from it, so splits are counted the same way everywhere.
-- `rules.py` files payments, `cycles.py` does the pay cycle dates, `catalog.py` holds categories, budgets and rollover, `reports.py` builds the overview, `goals.py` and `recurring.py` do what their names say.
+- `rules.py` files payments and `cycles.py` calculates pay cycle dates. `catalog.py` handles categories, budgets and rollover. `reports.py` builds the overview, `goals.py` tracks savings progress, and `recurring.py` detects repeat payments.
 - `api.py` is the JSON API, `web.py` the standalone server, `cli.py` the command line.
 
 Money is always an integer number of cents. More in [docs/architecture.md](docs/architecture.md), and every endpoint is in [docs/api.md](docs/api.md).

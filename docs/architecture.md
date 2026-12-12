@@ -1,6 +1,6 @@
 # Architecture
 
-Paycycle is a small FastAPI app over one SQLite file, plus a single vanilla JavaScript file for the UI. There is no build step, no ORM and no background worker. Every request opens a connection, does its work and closes it.
+Paycycle uses FastAPI and one SQLite file. The UI runs in a single vanilla JavaScript file with no build step. Each database request opens and closes its own connection. There is no ORM or background worker.
 
 Money is always an integer number of cents, signed the way the bank exports it: negative is money out. A payment's effect is `amount_cents - fee_cents`.
 
@@ -59,7 +59,7 @@ SELECT t.id, s.line, t.date, ..., s.category_id, s.amount_cents, 1
   FROM splits s JOIN transactions t ON t.id = s.txn_id
 ```
 
-Because spending, budgets, rollover, goals, recurring detection and the review queue all read `ledger`, a split payment counts the same way everywhere, and rows with no money in them (some banks export zero-amount closing lines) never show up.
+Spending, budgets, rollover, goals, recurring detection and the review queue all use `ledger`, so they count split payments the same way. The view excludes unsplit rows where both amount and fee are zero, such as zero-amount closing lines.
 
 ## What counts as spending
 
@@ -86,7 +86,7 @@ After each import, `recurring.detect()` looks at counted EUR money-out rows that
 
 1. Add up payments per day. A merchant needs at least three distinct days.
 2. Take the median gap between days and match it to a cadence: 7 days (±2), 14 (±3), 30 (±4), 91 (±10) or 365 (±20).
-3. At least two thirds of the gaps (and at least two) must fit that cadence.
+3. At least two gaps must fit the cadence. For longer histories, the threshold is roughly two thirds of the gaps, rounded to the nearest whole gap.
 4. The typical amount is the median. If the largest and smallest differ by more than 50% of it, the merchant is skipped. Over 5% sets the `varies` flag ("about €65").
 5. If the last payment is older than two cadences plus the tolerance, the payment has stopped and is skipped.
 6. The first guess for kind is `bill` at €40 or more, otherwise `subscription`. You can change it.
@@ -117,7 +117,7 @@ safe_to_spend        = left - bills_due_unbudgeted
 per_day              = max(safe_to_spend, 0) // days left in the cycle
 ```
 
-Bills filed under a budgeted category are already inside `left`, so they are not subtracted twice.
+Paycycle does not subtract upcoming bills in budgeted categories separately. Those bills are covered by the category's budget.
 Only active expense categories with a positive plan or nonzero carry count as budgeted, even if the resulting available amount is zero or negative. Spending in other expense categories and uncategorised outflows appear in total spending but do not reduce `left`. This is not a bank balance.
 
 ## Splits
@@ -125,7 +125,7 @@ Only active expense categories with a positive plan or nonzero carry count as bu
 A split replaces a payment's single category with 2 to 10 lines. Each line has a category, a non-zero amount with the payment's sign, and an optional note. The lines must add up exactly to `amount_cents - fee_cents`.
 
 - A split row has `category_id = NULL` and `category_source` `user` (or `rule` when a template made it). Rules never touch it and it never appears in the review queue.
-- With "remember" on, the split's shape is saved as the merchant's template. A later import from the same merchant **with exactly the same amount** is split the same way. A different amount is left for review, because a different amount usually means a different split.
+- With "remember" on, Paycycle saves the split as a template for that merchant. A later import from the same merchant **with exactly the same amount** is split the same way. A different amount does not use the template.
 - Filing a split payment to one category removes the split. Removing a split also removes the merchant's template.
 - Merging two categories moves split lines and templates along with everything else.
 

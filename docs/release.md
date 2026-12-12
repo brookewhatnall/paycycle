@@ -1,6 +1,6 @@
 # Release checks
 
-Paycycle ships as a standalone app. The source archive includes the installer, agent skill, screenshots and tests. The Python wheel includes the CLI and the web app. Use the source archive if you want to install the skill.
+The Python wheel contains the standalone web app and CLI. Use the source archive for the installer, optional agent skill, screenshots or tests.
 
 ## Run the regression suite
 
@@ -13,7 +13,7 @@ python3 -m venv .venv
 node --test tests/*.test.js
 ```
 
-The tests generate or import fictional fixtures only. They cover normal imports and backups, calculation and API behaviour, the demo import block, all three skill views against CLI output, and refusal to overwrite an existing install.
+The tests use only fictional data. They cover imports and backups, budget calculations and API behaviour. They also check that the demo blocks statement imports, that all three skill views match the CLI, and that the installer refuses to overwrite an existing install.
 
 ## Rehearse a clean install
 
@@ -23,7 +23,7 @@ sh scripts/install.sh .rehearsal/clean-install
 .rehearsal/clean-install/bin/paycycle serve-demo
 ```
 
-Open <http://127.0.0.1:8781>, check that the header says **Demo · fictional data**, then stop it with Ctrl+C. Restarting starts a fresh fictional budget.
+Open <http://127.0.0.1:8781> and check that the header says **Demo · fictional data**. Stop the demo with Ctrl+C. The next run creates a fresh fictional budget.
 
 Use a separate fixture for [the helper check](../INSTALL.md#make-a-fictional-budget-for-the-helper). Never use a real budget or log into an agent to verify a release.
 

@@ -1,10 +1,10 @@
 # Try Paycycle with an agent
 
-The optional Paycycle skill for Hermes Agent and OpenClaw can read a cycle summary, category budgets or savings goals. Start with a fictional budget. Agent output enters the conversation and may reach the configured model provider.
+The optional Paycycle skill reads cycle summaries, category budgets and savings goals in Hermes Agent or OpenClaw. Start with a fictional budget: the results will appear in the conversation and may reach the configured model provider.
 
 ## Make a fictional budget for the helper
 
-[Install Paycycle](README.md#quick-start) first, then run these commands from the source folder. The `demo` command below creates a persistent fixture for the helper. The separate `serve-demo` command in the README manages its own temporary database.
+[Install Paycycle](README.md#quick-start) first, then run these commands from the source folder. Use `demo` here because it leaves a fictional database for the helper to read. The separate `serve-demo` command in the README uses its own temporary database.
 
 ```sh
 . .venv/bin/activate
@@ -12,11 +12,11 @@ fictional=$(mktemp -d) && export PAYCYCLE_DB="$fictional/budget.db" && paycycle 
 python skills/paycycle/read.py summary
 ```
 
-Compare the result with `paycycle summary` while `PAYCYCLE_DB` still points to the fixture. The helper also accepts `categories` and `goals`. Keep the fixture while you use the skill. Delete the directory created by `mktemp` when you no longer need it.
+Compare the result with `paycycle summary` while `PAYCYCLE_DB` still points to the fictional database. The helper also accepts `categories` and `goals`. Keep the database while you use the skill, then delete the directory created by `mktemp`.
 
 ## Add the skill to an agent
 
-On the machine running the agent, set `destination` to the active skills directory:
+On the machine running the agent, set `destination` to the path for the Paycycle skill:
 
 - Hermes Agent: `${HERMES_HOME:-$HOME/.hermes}/skills/paycycle`. If you use a named profile, use that profile's skills directory.
 - OpenClaw: `$HOME/.openclaw/skills/paycycle`, or `skills/paycycle` under the active workspace.
@@ -30,7 +30,9 @@ mkdir -p "$(dirname "$destination")" &&
 
 If the destination exists, the command leaves it alone. Inspect the existing skill before replacing it.
 
-Start a fresh agent session with `PAYCYCLE_DB` set to the fictional fixture and the Paycycle virtual environment first on `PATH`. If the service or desktop app does not inherit your shell environment, set `PAYCYCLE_DB` in the agent process and tell it the absolute path to the Paycycle virtual environment's Python interpreter. Ask in a private conversation: “How much is safe to spend in my fictional Paycycle budget?”
+Start a fresh agent session with `PAYCYCLE_DB` pointing to the fictional database and the Paycycle virtual environment first on `PATH`. If the agent service or desktop app does not inherit your shell environment, set `PAYCYCLE_DB` in the agent process and tell the agent the absolute path to the virtual environment's Python interpreter.
+
+Ask in a private conversation: “How much is safe to spend in my fictional Paycycle budget?”
 
 ## Access to real budgets
 

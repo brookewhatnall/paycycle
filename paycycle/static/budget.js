@@ -1305,7 +1305,7 @@ window.budgetTab = (() => {
     function updateHead() {
       const n = rows.length, pays = rows.reduce((a, r) => a + (r.count || 0), 0), tot = rows.reduce((a, r) => a + Math.abs(r.total_cents || 0), 0);
       hd.bigEl.textContent = n ? `${plural(n, "merchant")} to sort` : "All sorted";
-      hd.subEl.textContent = n ? `${plural(pays, "payment")} · ${fmtWhole(tot)} · type a category, press Enter to file all of them` : "Every payment has a category. New imports land here when a merchant is new.";
+      hd.subEl.textContent = n ? `${plural(pays, "payment")} · ${fmtWhole(tot)} · type a category, press Enter to file all of them` : "New merchants appear here when you import a statement.";
     }
     updateHead();
     if (!rows.length) {

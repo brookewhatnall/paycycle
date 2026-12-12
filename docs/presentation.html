@@ -115,16 +115,15 @@ pre.cmd .c { color: var(--dim); }
 
 <section class="slide" aria-label="The problem">
   <div class="kicker">The problem</div>
-  <h2>Your money arrives on payday. Your budget app thinks in calendar months.</h2>
+  <h2>When payday falls near the end of the month</h2>
   <div class="cols">
     <ul class="list">
-      <li>Paid on the 25th? A calendar month starts with last month's salary already half spent, and ends right after the new one lands.</li>
-      <li>"How much can I still spend?" has no clean answer when the month and the money do not line up.</li>
-      <li>Most budgeting apps want a live connection to your bank and keep your history on their servers.</li>
+      <li>If you are paid on the 25th, a calendar month puts spending from two paycheques in the same budget period.</li>
+      <li>"How much can I still spend?" is easier to answer if the budget runs until the next paycheque.</li>
     </ul>
     <div class="card">
       <h3>What I wanted</h3>
-      <p>One number I can trust before payday, categories that sort themselves after the first time, and my statements staying on my own machine.</p>
+      <p>I wanted to see what was left before payday and stop filing the same merchants over and over. I also wanted to keep my bank statements on my own computer.</p>
     </div>
   </div>
 </section>
@@ -144,7 +143,7 @@ pre.cmd .c { color: var(--dim); }
   </div>
   <div class="grid3">
     <div class="card"><h3>Set your payday</h3><p>Any day from 1 to 28. Every total, chart and budget follows it.</p></div>
-    <div class="card"><h3>Compare like with like</h3><p>Day 18 of this cycle against day 18 of the last one, not the 18th of the month.</p></div>
+    <div class="card"><h3>Compare spending</h3><p>Compare the first 18 days of this cycle with the first 18 days of the last one.</p></div>
     <div class="card"><h3>Plan per cycle</h3><p>Budgets carry forward until you change them. Past cycles keep theirs.</p></div>
   </div>
 </section>
@@ -153,12 +152,12 @@ pre.cmd .c { color: var(--dim); }
   <div class="kicker">Demo · Overview</div>
   <div class="cols wide">
     <div style="display:grid;gap:20px">
-      <h2 style="font-size:42px">One number before payday.</h2>
+      <h2 style="font-size:42px">What is left before payday</h2>
       <ul class="list">
-        <li><strong>Budget left before payday</strong>: what is left in your budgets, minus bills still due outside budgets. Total spending also includes payments outside budgets.</li>
-        <li><strong>Per day</strong> until the next payday.</li>
+        <li><strong>Budget left before payday</strong> deducts confirmed bills still due outside your budgets from what is left in them.</li>
+        <li><strong>Per day</strong> shows how much of that budget is left for each day until payday.</li>
         <li><strong>This cycle against the last</strong>, as a running total and day by day.</li>
-        <li><strong>Where it went</strong>, by group, with what is left in each.</li>
+        <li><strong>Total spending</strong> includes spending outside budgets. The charts show where it went and what is left by group.</li>
       </ul>
     </div>
     <div class="shot-wrap"><img class="shot" src="screenshots/overview-desktop.png" alt="Paycycle overview with budget left before payday, a running spending chart and spending by group"></div>
@@ -171,7 +170,7 @@ pre.cmd .c { color: var(--dim); }
     <div class="shot-wrap"><img class="shot" src="screenshots/overview-phone.png" alt="Overview on a phone" style="max-height:560px"></div>
     <div style="display:grid;gap:22px">
       <img class="shot" src="screenshots/review.png" alt="Review queue grouping new merchants with suggested categories" style="max-height:440px;width:auto;max-width:100%">
-      <p>New merchants wait in one queue, grouped. Type a category, press Enter, and every payment from that merchant is filed and remembered.</p>
+      <p>Review groups uncategorised payments by merchant. Type a category and press Enter to use the highlighted match. Paycycle remembers it.</p>
     </div>
   </div>
 </section>
@@ -186,13 +185,13 @@ pre.cmd .c { color: var(--dim); }
         <span class="arrow">→</span>
         <div class="box hl"><b class="mono">online order #</b><span>merchant key</span></div>
       </div>
-      <p>Lowercase, Unicode normalised, digit runs (order numbers, terminal ids) folded to <code>#</code>. Every order from that shop shares one key.</p>
+      <p>Paycycle lowercases and normalises the description. It replaces runs of three or more digits with <code>#</code> so these orders share a key.</p>
     </div>
     <ul class="list">
-      <li>Filing with "remember" writes a <strong>learned rule</strong> and files the merchant's other rows.</li>
+      <li>Filing with "remember" creates a <strong>learned rule</strong> and files other payments from that merchant unless you filed them by hand.</li>
       <li>Your own rules: exact merchant, starts with, contains. The most specific match wins.</li>
       <li>A choice made by hand is <strong>never overwritten</strong> by a rule.</li>
-      <li>Every import files new rows before you see them. The rest go to Review.</li>
+      <li>Paycycle applies rules on import. Unfiled payments that count towards the budget go to Review.</li>
     </ul>
   </div>
 </section>
@@ -201,7 +200,7 @@ pre.cmd .c { color: var(--dim); }
   <div class="kicker">Recurring detection</div>
   <div class="cols wide">
     <div style="display:grid;gap:18px">
-      <h2 style="font-size:42px">Bills find themselves.</h2>
+      <h2 style="font-size:42px">Find recurring payments</h2>
       <table class="t">
         <tr><th>Cadence</th><th>Gap</th></tr>
         <tr><td>Weekly</td><td class="num">7 ± 2 days</td></tr>
@@ -210,7 +209,7 @@ pre.cmd .c { color: var(--dim); }
         <tr><td>Quarterly</td><td class="num">91 ± 10</td></tr>
         <tr><td>Yearly</td><td class="num">365 ± 20</td></tr>
       </table>
-      <p style="font-size:19px">At least 3 payments, two thirds of the gaps on cadence, amounts within 50% of the median, and still active.</p>
+      <p style="font-size:19px">Paycycle looks for recent repeats on at least 3 dates, with roughly two thirds of the gaps on schedule. The spread in daily amounts must be at most 50% of the median.</p>
     </div>
     <div class="shot-wrap"><img class="shot" src="screenshots/recurring.png" alt="Recurring payments: suggestions to confirm and tracked bills with due dates"></div>
   </div>
@@ -224,7 +223,7 @@ pre.cmd .c { color: var(--dim); }
       <div class="formula">Housemate payback  <span class="num">+€520</span>
   Rent       <span class="num">+€475</span>  <span class="c">half the rent</span>
   Groceries  <span class="num"> +€45</span>  <span class="c">shared shopping</span></div>
-      <p style="font-size:20px">Lines must add up to the payment. Next month's <span class="num">€520</span> from the same person is split the same way. A different amount waits for review.</p>
+      <p style="font-size:20px">The lines must add up to the payment. With "remember" on, the next <span class="num">€520</span> from the same person is split the same way. A different amount needs review.</p>
     </div>
     <div style="display:grid;gap:16px;align-content:start">
       <h3 style="font-size:30px">Unspent budget carries over</h3>
@@ -242,7 +241,7 @@ available  = planned + carried_in
   <div class="kicker">Goals</div>
   <div class="cols wide">
     <div style="display:grid;gap:18px">
-      <h2 style="font-size:42px">Saving, measured three ways.</h2>
+      <h2 style="font-size:42px">Track your savings</h2>
       <ul class="list">
         <li><strong>An account balance</strong>, such as a savings pocket. Interest counts.</li>
         <li><strong>A savings category</strong>: the moves you file under it.</li>
@@ -256,22 +255,22 @@ available  = planned + carried_in
 
 <section class="slide" aria-label="Privacy">
   <div class="kicker">Privacy · local first</div>
-  <h2>Your statements never leave your machine.</h2>
+  <h2>Paycycle stores your budget on your computer</h2>
   <div class="grid3">
     <div class="card"><h3>One SQLite file</h3><p>In your data folder, readable by your user only. Backed up before every import.</p></div>
     <div class="card"><h3>No bank connection</h3><p>You export a CSV and import it. Nothing stores your bank login.</p></div>
-    <div class="card"><h3>No requests out</h3><p>The page loads nothing from other servers. A strict Content Security Policy enforces it.</p></div>
+    <div class="card"><h3>No external requests</h3><p>The page loads nothing from other servers. A strict Content Security Policy enforces it.</p></div>
   </div>
   <div class="card" style="border-color:rgba(255,210,122,.35)">
-    <p><strong>There is no login.</strong> The server listens on 127.0.0.1, refuses unknown host names (421) and cross-site writes (403). To use it from your phone, put it behind a VPN or your own auth.</p>
+    <p><strong>There is no login.</strong> By default the server listens on 127.0.0.1. It refuses unknown host names (421) and cross-site writes (403). To use it from your phone, put it behind a VPN or your own authentication.</p>
   </div>
 </section>
 
 <section class="slide" aria-label="Architecture">
   <div class="kicker">Architecture</div>
-  <h2>Small on purpose.</h2>
+  <h2>From CSV to spending reports</h2>
   <div class="flow" style="margin-top:6px">
-    <div class="box"><b>Statement CSV</b><span>Revolut today</span></div><span class="arrow">→</span>
+    <div class="box"><b>Statement CSV</b><span>Revolut</span></div><span class="arrow">→</span>
     <div class="box"><b>Parser</b><span>stable row ids</span></div><span class="arrow">→</span>
     <div class="box"><b>Importer</b><span>rules · templates · recurring</span></div><span class="arrow">→</span>
     <div class="box hl"><b>SQLite</b><span><code>ledger</code> view</span></div><span class="arrow">→</span>
@@ -280,8 +279,8 @@ available  = planned + carried_in
   </div>
   <div class="grid3" style="margin-top:8px">
     <div class="card"><h3>The ledger view</h3><p>One row per payment, or per split line. Every report reads money from it.</p></div>
-    <div class="card"><h3>Integer cents</h3><p>No floats anywhere. Signs follow the bank: negative is money out.</p></div>
-    <div class="card"><h3>Embeddable</h3><p><code>budgetTab.open(api)</code> plus the router drops into another app.</p></div>
+    <div class="card"><h3>Integer cents</h3><p>Paycycle stores amounts in cents. A negative amount means money out, as in the CSV.</p></div>
+    <div class="card"><h3>Use it in another app</h3><p>Mount the router and call <code>budgetTab.open(api)</code> from your page.</p></div>
   </div>
 </section>
 
@@ -292,7 +291,7 @@ available  = planned + carried_in
     <div class="card"><h3>More bank formats</h3><p>Each is a parser that turns a CSV into the same rows. A good first pull request.</p></div>
     <div class="card"><h3>Multi-currency</h3><p>Other currencies are imported and listed today, but only EUR is added up.</p></div>
     <div class="card"><h3>Optional login</h3><p>For reaching it from a phone without setting up a VPN.</p></div>
-    <div class="card"><h3>Settings screen</h3><p>Payday and counted accounts from the UI instead of the API.</p></div>
+    <div class="card"><h3>Settings screen</h3><p>Set payday and choose which accounts count from the app rather than the API.</p></div>
   </div>
 </section>
 

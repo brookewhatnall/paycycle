@@ -1,12 +1,12 @@
 # API reference
 
-Every endpoint lives under `/api/budget/` and speaks JSON. The standalone app (`paycycle serve`) serves it at `http://127.0.0.1:8780/api/budget/`. Another app can mount the same `APIRouter` (`paycycle.api.router`).
+The standalone app (`paycycle serve`) exposes the API at `http://127.0.0.1:8780/api/budget/`. Endpoints return JSON unless noted below. To use the API in another app, mount the `APIRouter` (`paycycle.api.router`).
 
 - **Money** is an integer number of cents everywhere, negative for money out (the same sign as the bank's CSV). A payment's effect is `amount_cents - fee_cents`.
 - **Dates** are `YYYY-MM-DD`.
-- **Success:** a single object comes back as `{"ok": true, ...fields}`. Lists come back as `{"ok": true, "rows": [...]}`.
+- **Success:** a single object returns `{"ok": true, ...fields}`. List responses use `{"ok": true, "rows": [...]}`.
 - **Errors:** `{"ok": false, "error": "readable message"}` with status **400** (bad input), **404** (unknown id) or **422** (the file is not a supported statement). Bad numbers in the query string are a 400 with the same shape.
-- **Auth:** the router has none. The standalone app adds a host allow-list (421) and a cross-origin write check (403). If you mount the router yourself, add your own.
+- **Authentication:** the router has none. The standalone app adds a host allow-list (421) and a cross-origin write check (403), but no login. If you mount the router yourself, provide authentication and a cross-origin check.
 
 The examples come from the test fixture `tests/fixtures/revolut_sample.csv` (made-up data) with one category, "Eating out", budgeted at €100 and rollover on. The cycle starts on the 10th. The €200 move to a savings pocket is not filed yet, so it still counts as uncategorised spending.
 
@@ -105,7 +105,7 @@ Body: `{"category_id": int|null, "remember": true}` and/or `{"note": "up to 200 
 {"lines": [{"category_id": 1, "amount_cents": -1000, "note": ""}, {"category_id": 2, "amount_cents": -399}], "remember": true}
 ```
 
-2 to 10 lines, non-zero, in the payment's sign, adding up exactly to `amount_cents - fee_cents` (otherwise 400, "split lines add up to X cents but the payment is Y cents"). With `remember` (default `true`) the shape becomes the merchant's template: a later import from that merchant **with the same amount** is split the same way.
+Send 2 to 10 lines. Each amount must be non-zero and have the same sign as the payment. Together they must add up to `amount_cents - fee_cents` (otherwise 400, "split lines add up to X cents but the payment is Y cents"). With `remember` (default `true`), Paycycle saves the split as a template. It uses that template for later imports from the same merchant **with the same amount**.
 
 Returns `{"ok": true, "id": "rv_...", "split": [...lines]}`.
 

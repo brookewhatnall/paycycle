@@ -1,6 +1,6 @@
 # Importing statements
 
-Paycycle reads Revolut's statement CSV. This page covers how to export it, what each column means to Paycycle, which rows count toward your budget, and how to add another bank.
+Paycycle imports Revolut statement CSVs. By default, only the `Current` account counts toward your budget. See below for how to include other accounts or add support for another bank.
 
 ## Export from Revolut
 
@@ -11,13 +11,13 @@ Paycycle reads Revolut's statement CSV. This page covers how to export it, what 
 
 If you have several accounts or pockets, export them all. Rows from accounts that do not count toward spending are still useful: a goal can follow a savings pocket's balance.
 
-Then import it on the **Import** screen (drop the file or pick it), or from the terminal:
+On the **Import** screen, drop or select the file. To import from the terminal, run:
 
 ```sh
 paycycle import account-statement.csv
 ```
 
-The summary line tells you how many rows were new, updated, skipped, filed automatically, and how many still need a category.
+The summary shows how many rows were new, updated, skipped or filed automatically. It also shows how many still need a category.
 
 ## Columns
 
@@ -34,7 +34,7 @@ The summary line tells you how many rows were new, updated, skipped, filed autom
 | `State` | `COMPLETED` and `PENDING` rows are imported. `REVERTED`, `DECLINED` and `FAILED` rows are skipped. |
 | `Balance` | Optional. The account balance after the row. Goals that follow an account read it. |
 
-The parser checks that `Type, Product, Started Date, Completed Date, Description, Amount, Fee, Currency, State` are present and stops with a clear message if they are not.
+The parser requires `Type, Product, Started Date, Completed Date, Description, Amount, Fee, Currency, State`. If any are missing, the import stops and reports the missing columns.
 
 ### Row identity
 
@@ -73,12 +73,12 @@ Use kind **transfer** for money that is neither spending nor saving, such as mov
 
 ## Adding another bank
 
-A bank format is a parser. The rest of Paycycle only sees normalised rows.
+To support another bank, write a parser that converts its export into Paycycle's normalised rows.
 
 1. Create `paycycle/<bank>.py` with a `parse(text) -> ParseResult` function, using the `Row` and `ParseResult` dataclasses from `paycycle/revolut.py`. Each row needs:
    - a stable `id` (hash the fields that never change for that payment, and prefix it, for example `xb_`),
    - `product`, `date` (`YYYY-MM-DD`), `started_at`, `description`, `merchant_key` (use `merchants.merchant_key()`),
-   - `amount_cents` and `fee_cents` as integers (use `money.to_cents()`; never floats),
+   - `amount_cents` and `fee_cents` as integers (use `money.to_cents()`, never floats),
    - `currency`, `state`, and `balance_cents` if the bank provides it.
 2. Raise a `ValueError` subclass with a readable message when the file is not in that format. The API turns it into a 400 or 422 and the UI shows the message.
 3. In `importer.import_csv()`, pick the parser by looking at the header row.
