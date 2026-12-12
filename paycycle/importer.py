@@ -8,7 +8,7 @@ MAX_BYTES = 5_000_000
 VIAS = ("tab", "chat", "legacy")
 
 
-def import_csv(conn, text: str, filename: str, via: str, today: date | None = None) -> dict:
+def import_csv(conn, text: str, filename: str, via: str, today: date | None = None, *, backup: bool = True) -> dict:
     if via not in VIAS:
         raise ValueError("via must be tab, chat or legacy")
     if not isinstance(text, str):
@@ -16,7 +16,8 @@ def import_csv(conn, text: str, filename: str, via: str, today: date | None = No
     if len(text.encode()) > MAX_BYTES:
         raise ValueError("File is larger than 5 MB.")
     res = parse(text)                       # raises RevolutFormatError with a readable message
-    db.backup(conn)
+    if backup:
+        db.backup(conn)
     new_ids, updated = [], 0
     with db.tx(conn):
         imp = conn.execute("INSERT INTO imports(created_at, filename, via, rows_total, rows_new, rows_updated, rows_skipped) "

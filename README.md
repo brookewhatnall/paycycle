@@ -2,9 +2,11 @@
 
 A local budgeting app where the month runs from payday to payday.
 
-![Paycycle overview: safe to spend before payday, spending against last cycle, and where the money went](docs/screenshots/overview-desktop.png)
+![Paycycle overview: budget left before payday, spending against last cycle, and where the money went](docs/screenshots/overview-desktop.png)
 
-Paycycle reads your bank's CSV statement, sorts each payment into your categories, and shows how much you can still spend before the next payday. It runs on your own computer, keeps everything in one SQLite file, and never connects to your bank.
+Paycycle reads your bank's CSV statement, sorts payments into your categories, and shows what is left in your budgets before payday. It runs on your own computer, keeps everything in one SQLite file, and never connects to your bank.
+
+[Try the fictional demo](#quick-start) · [Add the optional agent skill](INSTALL.md) · [Release checks](docs/release.md)
 
 ## Why
 
@@ -16,7 +18,7 @@ Paycycle reads your bank's CSV statement, sorts each payment into your categorie
 
 | | |
 |---|---|
-| **Safe to spend** | What is left in your budgets this cycle, minus bills still due that no budget covers, and the amount per day until payday. |
+| **Budget left before payday** | What is left in your budgets this cycle, minus bills still due that no budget covers, with an amount per day until payday. |
 | **Cycle comparison** | Spending so far against the same day of the last cycle, as a running total and day by day. |
 | **Learning categories** | File a payment once and Paycycle remembers the merchant. Later imports file it for you. You can add your own rules (exact merchant, starts with, contains). |
 | **Review queue** | New merchants wait in one list, grouped, so you file each one once instead of row by row. |
@@ -29,6 +31,12 @@ Paycycle reads your bank's CSV statement, sorts each payment into your categorie
 | **Command line** | Import, file, list and summarise from the terminal, with JSON output for scripts. |
 | **Phone layout** | The same screens work at phone width. |
 
+### How the Overview totals fit together
+
+**Total spent** includes spending in budgeted categories and spending outside budgets. Outside spending includes both uncategorised outflows and spending filed to expense categories without a budget or rollover. It appears in spending charts but does not reduce your remaining budget.
+
+**Budget left before payday** starts with the planned amounts plus any positive or negative rollover, then subtracts spending in those budgeted categories and confirmed bills still due outside budgets. Bills filed in a budgeted category are not subtracted again. This is a budget figure, not your bank balance.
+
 ## Screenshots
 
 | | |
@@ -40,35 +48,41 @@ Paycycle reads your bank's CSV statement, sorts each payment into your categorie
 | ![Savings goals](docs/screenshots/goals.png) | ![Recurring payments, suggested and tracked](docs/screenshots/recurring.png) |
 | Goals | Recurring payments |
 
-All screenshots use the built-in demo data. The merchants and amounts are made up.
+All screenshots use the built-in demo data. The merchants and amounts are made up. The [demo Import screen](docs/screenshots/import-demo.png) does not accept statements.
 
 For a short tour, open [docs/presentation.html](docs/presentation.html) in a browser and use the arrow keys.
 
 ## Quick start
 
-You need Python 3.11 or newer.
+Use Python 3.11 or newer. On Linux or macOS:
 
 ```sh
-git clone https://github.com/<you>/paycycle.git
+git clone https://github.com/brookewhatnall/paycycle.git
 cd paycycle
-python3 -m venv .venv
-. .venv/bin/activate
-pip install -e .
-paycycle demo        # writes a database with made-up data
-paycycle serve       # http://127.0.0.1:8780
+sh scripts/install.sh .venv
+.venv/bin/paycycle serve-demo
 ```
 
-Open <http://127.0.0.1:8780>. When you are done exploring, start your own budget with a fresh database:
+If you already have a source checkout or extracted source archive, start with `sh scripts/install.sh .venv` from its root.
+
+The installer creates a new virtual environment and downloads Python dependencies. It does not initialize a budget or install an agent skill. If `.venv` already exists, choose another unused directory.
+
+Open <http://127.0.0.1:8781>. In Overview, find **Budget left before payday**. Then open Review or Goals to explore the fictional budget. Statement imports are disabled. The demo ignores your normal database settings and discards its temporary budget on a clean shutdown (Ctrl+C). Run `serve-demo` again for a fresh demo. If port 8781 is in use, pass `--port 8782` and open that port instead.
+
+On Windows, use `py -3 -m venv .venv`, then `.venv\Scripts\python.exe -m pip install .` and `.venv\Scripts\paycycle.exe serve-demo`.
+
+### Start a real budget
+
+Stop the demo and use an explicit database path separate from it. This example creates a new budget folder and stops if the folder already exists:
 
 ```sh
-paycycle demo --force   # rebuild the demo at any time
-export PAYCYCLE_DB=~/budget/paycycle.db   # or keep the default location
-paycycle serve
+mkdir "$HOME/my-paycycle-budget" &&
+  .venv/bin/paycycle --db "$HOME/my-paycycle-budget/paycycle.db" serve --host 127.0.0.1 --port 8780
 ```
 
-`python -m paycycle` works the same as `paycycle`.
+Open <http://127.0.0.1:8780>. Paycycle has no login, so keep it on localhost.
 
-The demo picks a payday that puts today about two thirds into a cycle, so every chart has data. Use `paycycle demo --payday 10` to pin it.
+For CLI examples below, activate the virtual environment and set `PAYCYCLE_DB` to the same explicit file. `python -m paycycle` works the same as `paycycle`. To make a persistent fictional fixture instead, see [the agent skill guide](INSTALL.md).
 
 ## Import your statement
 
@@ -89,9 +103,10 @@ Importing the same rows again is safe: existing rows are matched and updated (a 
 | Command | What it does |
 |---|---|
 | `paycycle serve [--host H] [--port P]` | Run the web app (default `127.0.0.1:8780`). |
+| `paycycle serve-demo [--port P]` | Run a temporary fictional budget on `127.0.0.1:8781` by default. |
 | `paycycle demo [--force] [--payday DAY]` | Create a database with made-up demo data. |
 | `paycycle import FILE` | Import a statement CSV. |
-| `paycycle summary [--cycle DATE]` | This cycle's numbers: spent, budgets, safe to spend, per category. |
+| `paycycle summary [--cycle DATE]` | Total spent, spending in and outside budgets, what is left, and a category breakdown. |
 | `paycycle review` | Merchants that still need a category. |
 | `paycycle file MERCHANT_KEY CATEGORY` | File every payment from a merchant and remember it. |
 | `paycycle categories` | Groups, categories and this cycle's budgets. |
@@ -101,7 +116,7 @@ Importing the same rows again is safe: existing rows are matched and updated (a 
 | `paycycle digest` | The weekly digest text. |
 | `paycycle backup` | Copy the database to `backups/` next to it and print the path. |
 
-Every command takes `--json` for machine-readable output and `--db PATH` to use another database file. Exit codes: 0 ok, 1 file or format problem, 2 bad input.
+Data commands take `--json` for machine-readable output and `--db PATH` to select a database file. `serve-demo` does not accept a database path. Exit codes: 0 ok, 1 file or format problem, 2 bad input.
 
 ## Configuration
 
@@ -175,7 +190,7 @@ Money is always an integer number of cents. More in [docs/architecture.md](docs/
 - The standalone server refuses requests for unknown host names (421) and write requests whose `Origin` or `Referer` is another site (403). This stops other web pages from using your browser to reach it. It does not replace a login.
 - Pages are served with a strict Content Security Policy, `X-Frame-Options: DENY`, `nosniff` and `no-referrer`. The page loads nothing from other servers.
 - The database file and its folder are created readable by your user only.
-- Your data never leaves your machine. Paycycle makes no network requests of its own.
+- The standalone app does not send data to other services. If you use the optional agent skill, its output enters the conversation and may reach the model provider. See [the agent skill guide](INSTALL.md).
 
 See [SECURITY.md](SECURITY.md) to report a problem.
 

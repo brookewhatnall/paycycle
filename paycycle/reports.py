@@ -171,7 +171,9 @@ def summary(conn, cycle: date | None, today: date) -> dict:
     budgeted = sum(b["available"] for b in bud.values())
     planned = sum(b["planned"] for b in bud.values())
     carried = sum(b["carried_in"] for b in bud.values())
-    left = budgeted - sum(spent.get(cid, 0) for cid in bud)
+    total_spent = sum(spent.values())
+    spent_budgeted = sum(spent.get(cid, 0) for cid in bud)
+    left = budgeted - spent_budgeted
 
     after = cov if cov else start - timedelta(days=1)
     upcoming = due_in_window(conn, max(after, start - timedelta(days=1)), end)
@@ -185,7 +187,7 @@ def summary(conn, cycle: date | None, today: date) -> dict:
     kt = kind_totals(conn, start, end)
     unc_count = counts.get(None, 0)
     totals = {
-        "spent": sum(spent.values()),
+        "spent": total_spent, "spent_budgeted": spent_budgeted, "spent_unbudgeted": total_spent - spent_budgeted,
         "spent_prev_same_day": sum(prev_same.values()),
         "spent_prev_full": sum(prev_full.values()),
         "budgeted": budgeted, "planned": planned, "carried_in": carried,

@@ -45,7 +45,8 @@ body::before {
 }
 .pc-word { font: 700 18px/1 var(--display); letter-spacing: -.02em; }
 .pc-note { margin-left: auto; color: var(--dim); font-size: 12px; }
+.pc-note-demo { color: var(--accent); }
 .pc-main { display: block; }
 .pc-noscript { max-width: 40ch; margin: 48px auto; color: var(--muted); text-align: center; }
-@media (max-width: 520px) { .pc-note { display: none; } }
+@media (max-width: 520px) { .pc-note:not(.pc-note-demo) { display: none; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }

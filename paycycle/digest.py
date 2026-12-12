@@ -34,8 +34,9 @@ def digest(conn, today: date) -> str:
         spent += f" (vs {fmt_eur(prev)} at this point last cycle)"
     lines.append(spent)
 
-    if t["budgeted"] or t["planned"]:
-        lines.append(f"Safe to spend {fmt_eur(t['safe_to_spend'])} ({fmt_eur(t['per_day'])} a day)")
+    if t["budgeted"] or t["planned"] or t["carried_in"]:
+        lines.append(f"{fmt_eur(t['spent_unbudgeted'])} spent outside budgets")
+        lines.append(f"{fmt_eur(t['safe_to_spend'])} left after bills outside budgets ({fmt_eur(t['per_day'])} a day)")
     else:
         lines.append("No budget set for this cycle")
 

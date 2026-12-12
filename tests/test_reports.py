@@ -66,6 +66,30 @@ def test_payload_shape_and_contract_fields(conn):
     assert s["totals"]["days_left"] == 20 and s["totals"]["per_day"] == (5300 // 20)
 
 
+def test_summary_separates_spending_outside_budgets_from_rollover_and_bills(conn):
+    carry = catalog.create_category(conn, {"name": "Groceries", "rollover": True})["id"]
+    over = catalog.create_category(conn, {"name": "Travel", "rollover": True})["id"]
+    no_plan = catalog.create_category(conn, {"name": "Gifts"})["id"]
+    catalog.set_plan(conn, "2026-10-10", [{"category_id": carry, "amount_cents": 10000},
+                                         {"category_id": over, "amount_cents": 2000}])
+    catalog.set_plan(conn, "2026-11-10", [{"category_id": over, "amount_cents": 0}])
+    _add(conn, "a", "2026-10-12", "Market", -7000, cat=carry)
+    _add(conn, "b", "2026-10-18", "Train", -2500, cat=over)
+    _add(conn, "gym", "2026-10-18", "Gym", -2000, cat=no_plan)
+    _add(conn, "c", "2026-11-11", "Market", -3500, cat=carry)
+    _add(conn, "d", "2026-11-12", "Train", -500, cat=over)
+    _add(conn, "e", "2026-11-12", "Florist", -1200, cat=no_plan)
+    _add(conn, "f", "2026-11-13", "Mystery shop", -800)
+    recurring.track(conn, "b", 30, "bill")
+    recurring.track(conn, "gym", 30, "bill")
+    s = reports.summary(conn, None, today=date(2026, 11, 14))
+    t = s["totals"]
+    assert (t["spent"], t["spent_budgeted"], t["spent_unbudgeted"]) == (6000, 4000, 2000)
+    assert s["uncategorized"]["spent"] == 800
+    assert (t["planned"], t["carried_in"], t["budgeted"]) == (10000, 2500, 12500)
+    assert (t["left"], t["bills_due"], t["bills_due_unbudgeted"], t["safe_to_spend"]) == (8500, 4500, 2000, 6500)
+
+
 def test_prev_same_day_refunds_fees_and_non_eur(conn):
     eat = catalog.create_category(conn, {"name": "Eating out"})["id"]
     _add(conn, "p1", "2026-10-11", "QuickBite", -1000, cat=eat)

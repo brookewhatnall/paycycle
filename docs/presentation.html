@@ -110,7 +110,7 @@ pre.cmd .c { color: var(--dim); }
   <div class="title-row"><span class="mark" aria-hidden="true"></span><h1>Paycycle</h1></div>
   <p class="lede">A budget that runs from <strong class="grad">payday to payday</strong>, on your own computer.</p>
   <img class="hero-shot" src="screenshots/overview-desktop.png" alt="">
-  <div class="meta"><span class="pill">Open source, MIT</span><span class="pill">Python + SQLite</span><span class="pill">No bank login</span><span class="pill">v0.1.0</span></div>
+  <div class="meta"><span class="pill">Open source, MIT</span><span class="pill">Python + SQLite</span><span class="pill">No bank login</span><span class="pill">v0.2.0</span></div>
 </section>
 
 <section class="slide" aria-label="The problem">
@@ -155,13 +155,13 @@ pre.cmd .c { color: var(--dim); }
     <div style="display:grid;gap:20px">
       <h2 style="font-size:42px">One number before payday.</h2>
       <ul class="list">
-        <li><strong>Safe to spend</strong>: what is left in your budgets, minus bills still due that no budget covers.</li>
+        <li><strong>Budget left before payday</strong>: what is left in your budgets, minus bills still due outside budgets. Total spending also includes payments outside budgets.</li>
         <li><strong>Per day</strong> until the next payday.</li>
         <li><strong>This cycle against the last</strong>, as a running total and day by day.</li>
         <li><strong>Where it went</strong>, by group, with what is left in each.</li>
       </ul>
     </div>
-    <div class="shot-wrap"><img class="shot" src="screenshots/overview-desktop.png" alt="Paycycle overview with safe to spend, a running spending chart and spending by group"></div>
+    <div class="shot-wrap"><img class="shot" src="screenshots/overview-desktop.png" alt="Paycycle overview with budget left before payday, a running spending chart and spending by group"></div>
   </div>
 </section>
 
@@ -298,13 +298,11 @@ available  = planned + carried_in
 
 <section class="slide" aria-label="Get started">
   <div class="kicker">Get started</div>
-  <h2>Two minutes with made-up data.</h2>
-  <pre class="cmd"><span class="p">$ </span>python3 -m venv .venv &amp;&amp; . .venv/bin/activate
-<span class="p">$ </span>pip install -e .
-<span class="p">$ </span>paycycle demo            <span class="c"># fictional merchants, about five cycles</span>
-<span class="p">$ </span>paycycle serve           <span class="c"># http://127.0.0.1:8780</span>
-<span class="p">$ </span>paycycle import statement.csv</pre>
-  <p>Docs: <code>README.md</code> · <code>docs/architecture.md</code> · <code>docs/importing.md</code> · <code>docs/api.md</code></p>
+  <h2>Try a fictional budget.</h2>
+  <pre class="cmd"><span class="p">$ </span>sh scripts/install.sh .venv
+<span class="p">$ </span>.venv/bin/paycycle serve-demo</pre>
+  <p>Open <code>http://127.0.0.1:8781</code>. Statement imports are disabled in the demo.</p>
+  <p>Docs: <code>README.md</code> · <code>INSTALL.md</code> · <code>docs/importing.md</code></p>
 </section>
 
 </main>

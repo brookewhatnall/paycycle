@@ -6,7 +6,6 @@ current cycle is imported as a second statement so the learned rules and split t
 """
 import csv
 import io
-import os
 import random
 import struct
 import zlib
@@ -200,15 +199,7 @@ def create(path: Path | str, force: bool = False, payday: int | None = None, tod
         raise ValueError("payday must be 1-28")
     payday = payday or pick_payday(today)
     _remove(path)
-    old_env = os.environ.get("PAYCYCLE_DB")
-    os.environ["PAYCYCLE_DB"] = str(path)                  # the importer backs up the database it is pointed at
-    try:
-        return _build(path, payday, today)
-    finally:
-        if old_env is None:
-            os.environ.pop("PAYCYCLE_DB", None)
-        else:
-            os.environ["PAYCYCLE_DB"] = old_env
+    return _build(path, payday, today)
 
 
 def _build(path: Path, payday: int, today: date) -> dict:
@@ -235,7 +226,8 @@ def _build(path: Path, payday: int, today: date) -> dict:
 
         # 1. the older cycles: import, then file each merchant once (the rules learn it)
         csv_old = _Rows(rnd).to_csv(older)
-        importer.import_csv(conn, csv_old, f"account-statement_{first}_{current - timedelta(days=1)}.csv", "tab", today=today)
+        importer.import_csv(conn, csv_old, f"account-statement_{first}_{current - timedelta(days=1)}.csv", "tab",
+                            today=today, backup=False)
         for desc, cat in FILED.items():
             rules.file_merchant(conn, desc, cid[cat])
         rules.upsert_rule(conn, "starts_with", "to pocket eur savings", cid["Savings vault"], "user")
@@ -260,7 +252,8 @@ def _build(path: Path, payday: int, today: date) -> dict:
 
         # 3. the current cycle as a second statement: rules and the split template file it
         if newer:
-            importer.import_csv(conn, _Rows(rnd).to_csv(newer), f"account-statement_{current}_{until}.csv", "tab", today=today)
+            importer.import_csv(conn, _Rows(rnd).to_csv(newer), f"account-statement_{current}_{until}.csv", "tab",
+                                today=today, backup=False)
 
         # 4. recurring: confirm the bills the detector found, leave the transit pass as a suggestion
         recurring.detect(conn, today)

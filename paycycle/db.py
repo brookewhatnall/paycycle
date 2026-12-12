@@ -146,7 +146,15 @@ def counted_products(c) -> list[str]:
 
 
 def backup(c, path: Path | str | None = None, keep: int = 20) -> Path:
-    p = Path(path) if path else default_path()
+    """Snapshot the connection's main database into a sibling backups directory.
+
+    An explicit path chooses the base directory, not the database to copy.
+    """
+    if path is None:
+        path = next((filename for _, name, filename in c.execute("PRAGMA database_list") if name == "main"), "")
+        if not path:
+            raise ValueError("An explicit backup path is required for a database without a file")
+    p = Path(path)
     d = p.parent / "backups"
     d.mkdir(exist_ok=True)
     out = d / f"budget-{datetime.now():%Y%m%d-%H%M%S-%f}.db"

@@ -11,7 +11,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__
@@ -73,7 +73,7 @@ def same_origin(host_header: str, origin: str | None, referer: str | None) -> bo
     return bool(want[0]) and got == want
 
 
-def create_app(extra_hosts: str | None = None) -> FastAPI:
+def create_app(extra_hosts: str | None = None, *, demo_mode: bool = False) -> FastAPI:
     hosts = allowed_hosts(extra_hosts)
     app = FastAPI(title="Paycycle", version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -85,6 +85,8 @@ def create_app(extra_hosts: str | None = None) -> FastAPI:
         elif request.method in UNSAFE and not same_origin(host_header, request.headers.get("origin"),
                                                           request.headers.get("referer")):
             resp = JSONResponse({"ok": False, "error": "cross-origin request refused"}, status_code=403)
+        elif demo_mode and request.method == "POST" and request.url.path.rstrip("/") == "/api/budget/import":
+            resp = JSONResponse({"ok": False, "error": "Statement imports are disabled in the demo."}, status_code=403)
         else:
             resp = await call_next(request)
             if request.url.path.startswith("/api/"):
@@ -97,7 +99,14 @@ def create_app(extra_hosts: str | None = None) -> FastAPI:
 
     @app.get("/", include_in_schema=False)
     def index():
-        return FileResponse(STATIC / "index.html", media_type="text/html", headers={"Cache-Control": "no-cache"})
+        path = STATIC / "index.html"
+        headers = {"Cache-Control": "no-cache"}
+        if demo_mode:
+            page = path.read_text(encoding="utf-8").replace('data-demo="false"', 'data-demo="true"')
+            page = page.replace('class="pc-note">Runs on this computer',
+                                'class="pc-note pc-note-demo">Demo · fictional data')
+            return HTMLResponse(page, headers=headers)
+        return FileResponse(path, media_type="text/html", headers=headers)
 
     @app.get("/healthz", include_in_schema=False)
     def healthz():

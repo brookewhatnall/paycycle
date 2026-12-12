@@ -63,12 +63,17 @@ def cmd_summary(conn, args):
     t, c = s["totals"], s["cycle"]
     cov = f" (data up to {c['coverage_until']})" if c["coverage_until"] else " (no statements imported yet)"
     lines = [f"{c['label']} · day {c['day']} of {c['days']}" + (cov if c["partial"] else "")]
-    lines.append(f"Spent {fmt_eur(t['spent'])} · last cycle at this point {fmt_eur(t['spent_prev_same_day'])}"
+    lines.append(f"Total spent {fmt_eur(t['spent'])} · last cycle at this point {fmt_eur(t['spent_prev_same_day'])}"
                  f" · full last cycle {fmt_eur(t['spent_prev_full'])}")
-    if t["budgeted"] or t["planned"]:
-        carry = f" (planned {fmt_eur(t['planned'])}, carried {fmt_eur(t['carried_in'])})" if t["carried_in"] else ""
-        lines.append(f"Budgeted {fmt_eur(t['budgeted'])}{carry} · left {fmt_eur(t['left'])} · bills due {fmt_eur(t['bills_due'])}"
-                     f" · safe to spend {fmt_eur(t['safe_to_spend'])} ({fmt_eur(t['per_day'])}/day for {t['days_left']} days)")
+    if t["budgeted"] or t["planned"] or t["carried_in"]:
+        carry = f" ({fmt_eur(t['planned'])} planned, {fmt_eur(t['carried_in'])} rollover)" if t["carried_in"] else ""
+        lines.append(f"{fmt_eur(t['spent_budgeted'])} spent in budgeted categories · "
+                     f"{fmt_eur(t['spent_unbudgeted'])} spent outside budgets (including uncategorised spending)")
+        lines.append(f"{fmt_eur(t['budgeted'])} available{carry} · {fmt_eur(t['left'])} left in budgets")
+        if c["is_current"]:
+            lines.append(f"{fmt_eur(t['bills_due'])} in bills still due, {fmt_eur(t['bills_due_unbudgeted'])} outside budgets · "
+                         f"{fmt_eur(t['safe_to_spend'])} left after bills outside budgets "
+                         f"({fmt_eur(t['per_day'])}/day for {t['days_left']} days). This is not a bank balance.")
     else:
         lines.append("No budget set for this cycle")
     lines.append(f"Income {fmt_eur(t['income'])} (planned {fmt_eur(t['income_planned'])}) · moved to savings {fmt_eur(t['saved'])}")
@@ -188,6 +193,32 @@ def cmd_serve(args) -> int:
     return 0
 
 
+def cmd_serve_demo(args) -> int:
+    import tempfile
+    import uvicorn
+    from . import demo
+    from .web import create_app
+
+    if not 1 <= args.port <= 65535:
+        print("paycycle: demo port must be 1–65535", file=sys.stderr)
+        return 2
+    with tempfile.TemporaryDirectory(prefix="paycycle-demo-") as folder:
+        path = Path(folder) / "demo.db"
+        demo.create(path)
+        previous = os.environ.get("PAYCYCLE_DB")
+        os.environ["PAYCYCLE_DB"] = str(path)
+        try:
+            print(f"Paycycle demo (fictional data): http://127.0.0.1:{args.port}/", file=sys.stderr)
+            uvicorn.run(create_app(extra_hosts="", demo_mode=True), host="127.0.0.1", port=args.port,
+                        log_level="warning", proxy_headers=False)
+        finally:
+            if previous is None:
+                os.environ.pop("PAYCYCLE_DB", None)
+            else:
+                os.environ["PAYCYCLE_DB"] = previous
+    return 0
+
+
 def _is_loopback(host: str) -> bool:
     if host == "localhost":
         return True
@@ -215,7 +246,7 @@ def cmd_demo(args) -> int:
     return 0
 
 
-NO_DB = {"serve": cmd_serve, "demo": cmd_demo}           # these open the database themselves
+NO_DB = {"serve": cmd_serve, "demo": cmd_demo, "serve-demo": cmd_serve_demo}
 
 COMMANDS = {"import": cmd_import, "summary": cmd_summary, "review": cmd_review, "file": cmd_file,
             "categories": cmd_categories, "recurring": cmd_recurring, "transactions": cmd_transactions,
@@ -250,7 +281,9 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("digest", parents=[common], help="the weekly digest text")
     p = sub.add_parser("serve", parents=[common], help="run the web app")
     p.add_argument("--host", default=os.environ.get("PAYCYCLE_HOST", "127.0.0.1"), help="address to listen on (default 127.0.0.1)")
-    p.add_argument("--port", type=int, default=int(os.environ.get("PAYCYCLE_PORT", "8780")), help="port (default 8780)")
+    p.add_argument("--port", type=int, default=os.environ.get("PAYCYCLE_PORT", "8780"), help="port (default 8780)")
+    p = sub.add_parser("serve-demo", help="try Paycycle on localhost with a temporary fictional budget")
+    p.add_argument("--port", type=int, default=8781, help="loopback port (default 8781)")
     p = sub.add_parser("demo", parents=[common], help="create a database filled with made-up demo data")
     p.add_argument("--force", action="store_true", help="replace an existing database")
     p.add_argument("--payday", type=int, metavar="DAY",
@@ -259,8 +292,11 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
     args.json = getattr(args, "json", False)
+    if args.cmd == "serve-demo" and getattr(args, "db", None) is not None:
+        parser.error("serve-demo does not take --db")
     if getattr(args, "db", None):
         os.environ["PAYCYCLE_DB"] = str(Path(args.db).expanduser().resolve())
     if args.cmd in NO_DB:

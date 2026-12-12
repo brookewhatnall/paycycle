@@ -108,7 +108,7 @@ available(C)  = planned(C) + carried_in(C)
 
 The chain starts at zero in the category's first planned cycle and is computed on the fly (nothing is stored), looking back at most 60 cycles. A negative carry means last cycle was overspent and this cycle's budget is smaller. Categories without rollover have `available = planned`.
 
-**Safe to spend.**
+**Budget left before payday (`safe_to_spend` in the API).**
 
 ```
 left                 = sum(available) - spending in budgeted categories
@@ -118,6 +118,7 @@ per_day              = max(safe_to_spend, 0) // days left in the cycle
 ```
 
 Bills filed under a budgeted category are already inside `left`, so they are not subtracted twice.
+Only active expense categories with a positive plan or nonzero carry count as budgeted, even if the resulting available amount is zero or negative. Spending in other expense categories and uncategorised outflows appear in total spending but do not reduce `left`. This is not a bank balance.
 
 ## Splits
 

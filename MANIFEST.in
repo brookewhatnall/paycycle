@@ -1,0 +1,7 @@
+include LICENSE README.md INSTALL.md CHANGELOG.md CONTRIBUTING.md SECURITY.md
+include docs/api.md docs/architecture.md docs/importing.md docs/presentation.html docs/release.md
+include scripts/install.sh scripts/capture_demo.py
+include skills/paycycle/SKILL.md skills/paycycle/read.py
+recursive-include docs/screenshots *.png
+recursive-include tests *.py *.js
+include tests/fixtures/revolut_sample.csv

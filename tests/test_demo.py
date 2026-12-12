@@ -78,13 +78,13 @@ def test_demo_refuses_to_overwrite_without_force(tmp_path, monkeypatch, capsys):
         demo.create(path, force=True, payday=31)
 
 
-def test_demo_backups_stay_next_to_the_demo_db(tmp_path, monkeypatch):
+def test_demo_ignores_configured_db_and_creates_no_backups(tmp_path, monkeypatch):
     other = tmp_path / "real" / "paycycle.db"
     monkeypatch.setenv("PAYCYCLE_DB", str(other))
     demo.create(tmp_path / "demo.db", today=TODAY)
     assert not other.parent.exists()
-    assert list((tmp_path / "backups").glob("budget-*.db"))
-    assert db.default_path() == other                  # env restored
+    assert not (tmp_path / "backups").exists()
+    assert db.default_path() == other                  # env unchanged
 
 
 def test_logo_is_a_valid_png():

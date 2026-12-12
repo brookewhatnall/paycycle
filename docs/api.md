@@ -22,7 +22,7 @@ The examples come from the test fixture `tests/fixtures/revolut_sample.csv` (mad
            "is_current": false, "coverage_until": "2026-11-16", "partial": true},
  "prev": {"start": "2026-10-10", "label": "10 Oct – 9 Nov 2026"},
  "cycles": [{"start": "2026-11-10", "label": "10 Nov – 9 Dec 2026"}, {"start": "2026-12-10", "label": "10 Dec 2026 – 9 Jan 2027"}],
- "totals": {"spent": 35244, "spent_prev_same_day": 0, "spent_prev_full": 0,
+ "totals": {"spent": 35244, "spent_budgeted": 4700, "spent_unbudgeted": 30544, "spent_prev_same_day": 0, "spent_prev_full": 0,
             "budgeted": 10000, "planned": 10000, "carried_in": 0,
             "left": 5300, "bills_due": 0, "bills_due_unbudgeted": 0, "safe_to_spend": 5300, "per_day": 0, "days_left": 0,
             "income": 0, "income_planned": 240000, "saved": 0, "uncategorized_count": 5, "non_eur_count": 0},
@@ -43,9 +43,10 @@ The examples come from the test fixture `tests/fixtures/revolut_sample.csv` (mad
 - `day`: the day of the cycle the data reaches, `0` to `days`.
 - `spent_prev_same_day` and `prev_same_day`: the previous cycle over its first `day` days. `daily.this` and `daily.prev` have one value per day of the whole cycle.
 - A category's `budget` is what is **available**: `planned + carried_in` (rollover). `totals.budgeted` sums those, `totals.planned` sums the plans, `totals.carried_in` sums the carry (can be negative).
-- `left = budgeted - spending in budgeted categories`.
+- `spent = spent_budgeted + spent_unbudgeted`. Budgeted categories are active expense categories with a positive plan or nonzero rollover, even when their available amount is zero or negative. `spent_unbudgeted` includes uncategorised outflows and spending in all other expense categories.
+- `left = budgeted - spent_budgeted`. Spending outside budgets does not reduce `left`.
 - `bills_due`: confirmed recurring payments due after `coverage_until` and up to the cycle end, projected forward by cadence. `bills_due_unbudgeted`: the part filed under no budgeted category.
-- `safe_to_spend = left - bills_due_unbudgeted`. `per_day = max(safe_to_spend, 0) // days_left`. `days_left` counts today to the cycle end.
+- `safe_to_spend = left - bills_due_unbudgeted`. This is a budget figure, not a bank balance. `per_day = max(safe_to_spend, 0) // days_left` when days remain, otherwise zero. `days_left` counts today to the cycle end.
 - `saved`: net money moved into savings categories (negative when more came back out).
 - `uncategorized_count`: unfiled counted rows, in and out. `uncategorized.spent`: unfiled money out.
 - `goals`: active goals, same objects as `GET /goals`.

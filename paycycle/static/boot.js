@@ -14,6 +14,9 @@
     return { status: r.status, ok: r.ok, data };
   }
   if (!location.hash) history.replaceState(null, "", "#budget/overview");
+  if (document.getElementById("view-budget-root").dataset.demo === "true") {
+    for (const event of ["dragover", "drop"]) window.addEventListener(event, (e) => e.preventDefault());
+  }
   window.budgetTab.open(api);
   window.addEventListener("pagehide", () => window.budgetTab.clear());
 })();

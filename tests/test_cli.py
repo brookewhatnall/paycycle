@@ -65,6 +65,20 @@ def test_categories_recurring_goals_digest_backup(conn, capsys, tmp_path):
     assert "backups/budget-" in capsys.readouterr().out
 
 
+def test_summary_labels_total_spending_and_budget_spending_separately(conn, capsys):
+    cli.main(["import", SAMPLE])
+    cat = catalog.create_category(conn, {"name": "Eating out"})["id"]
+    cli.main(["file", "quickbite", "Eating out"])
+    catalog.set_plan(conn, "2026-11-10", [{"category_id": cat, "amount_cents": 10000}])
+    capsys.readouterr()
+    assert cli.main(["summary", "--cycle", "2026-11-10"]) == 0
+    out = capsys.readouterr().out
+    assert "Total spent €352.44" in out
+    assert "€47 spent in budgeted categories" in out
+    assert "€305.44 spent outside budgets" in out
+    assert "€53 left in budgets" in out
+
+
 def test_import_errors(conn, capsys, tmp_path):
     bad = tmp_path / "x.csv"
     bad.write_text("Date,Amount\n2026-01-01,5\n")

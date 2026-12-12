@@ -19,6 +19,8 @@ The database and its folder are created readable by your user only. Backups are 
 
 If you embed the API router (`paycycle.api.router`) in another app, that app must provide authentication and the cross-origin check. The router has neither.
 
+`paycycle serve-demo` binds to loopback and generates a temporary database. It cannot import a bank statement and does not use your configured database. The optional [agent skill](INSTALL.md) reads only the database selected by `PAYCYCLE_DB`. Its results may reach the agent's model provider.
+
 ## Reporting a vulnerability
 
 Please report security problems privately through the repository's security advisory form ("Report a vulnerability" on the Security tab) rather than in a public issue. Include the version, how to reproduce it, and what an attacker could do. You should get a reply within a week.

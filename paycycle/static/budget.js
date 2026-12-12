@@ -334,8 +334,10 @@ window.budgetTab = (() => {
     const kids = [h("div", { class: "bt-cycle-nav" }, prev, sel, next), meta];
     if (!c.is_current) kids.push(btn("This cycle", () => setCycle(null), { kind: "ghost", cls: "bt-btn-sm" }));
     if (c.partial && c.coverage_until) {
-      kids.push(h("p", { class: "bt-partial" }, h("span", { "aria-hidden": "true", text: "◔ " }), `Data up to ${fmtDate(c.coverage_until)} — `,
-        h("button", { type: "button", class: "bt-link", onclick: () => go("import"), text: "import a newer statement" })));
+      const coverage = h("p", { class: "bt-partial" }, h("span", { "aria-hidden": "true", text: "◔ " }), `Data up to ${fmtDate(c.coverage_until)}`);
+      if (root().dataset.demo !== "true") coverage.append(" — ",
+        h("button", { type: "button", class: "bt-link", onclick: () => go("import"), text: "import a newer statement" }));
+      kids.push(coverage);
     }
     bar.replaceChildren(...kids);
   }
@@ -788,28 +790,26 @@ window.budgetTab = (() => {
   }
   function heroCard(s) {
     const t = s.totals || {}, c = s.cycle;
-    const hasPlan = (t.budgeted || 0) > 0;
+    const hasPlan = !!(t.budgeted || t.planned || t.carried_in);
     const left = t.days_left != null ? t.days_left : c.is_current ? Math.max(c.days - c.day, 0) : 0;
     const payday = addDays(c.end, 1);
     const kids = [];
     if (hasPlan && c.is_current) {
       const safe = t.safe_to_spend || 0;
-      kids.push(h("p", { class: "bt-k", id: "bt-hero-k", text: `Safe to spend before payday · ${fmtDate(payday)}` }));
+      kids.push(h("p", { class: "bt-k", id: "bt-hero-k", text: `Budget left before payday · ${fmtDate(payday)}` }));
       kids.push(safe >= 0 ? h("p", { class: "bt-hero-num" }, fmtWhole(safe))
         : h("p", { class: "bt-hero-num bt-hero-neg" }, h("span", { class: "bt-hero-word", text: "Over by " }), fmtWhole(-safe)));
-      const parts = [`${fmtWhole(t.spent)} spent of ${fmtWhole(t.budgeted)} budgeted`];
+      const parts = [];
       if (left > 0 && safe > 0) parts.push(`${fmtWhole(t.per_day || 0)}/day for ${plural(left, "day")}`);
       if (t.bills_due) {
         const unb = t.bills_due_unbudgeted;
-        const note = unb == null || unb === t.bills_due ? "" : unb > 0 ? ` (${fmtWhole(unb)} outside your budgets)` : " (already in your budgets)";
-        parts.push(`bills still due ${fmtWhole(t.bills_due)}${note}`);
+        parts.push(unb ? `after reserving ${fmtWhole(unb)} for bills outside budgets` : "bills still due are already budgeted");
       }
-      kids.push(h("p", { class: "bt-hero-line", text: parts.join(" · ") }));
+      if (parts.length) kids.push(h("p", { class: "bt-hero-line", text: parts.join(" · ") }));
     } else if (hasPlan) {
       const lft = t.left || 0;
-      kids.push(h("p", { class: "bt-k", id: "bt-hero-k", text: lft >= 0 ? "Left over at the end of this cycle" : "This cycle went over budget" }));
+      kids.push(h("p", { class: "bt-k", id: "bt-hero-k", text: "Budget left in this cycle" }));
       kids.push(lft >= 0 ? h("p", { class: "bt-hero-num" }, fmtWhole(lft)) : h("p", { class: "bt-hero-num bt-hero-neg" }, h("span", { class: "bt-hero-word", text: "Over by " }), fmtWhole(-lft)));
-      kids.push(h("p", { class: "bt-hero-line", text: `${fmtWhole(t.spent)} spent of ${fmtWhole(t.budgeted)} budgeted` }));
     } else {
       kids.push(h("p", { class: "bt-k", id: "bt-hero-k", text: c.is_current ? "Spent this cycle" : "Spent in this cycle" }));
       kids.push(h("p", { class: "bt-hero-num" }, fmtWhole(t.spent || 0)));
@@ -821,11 +821,17 @@ window.budgetTab = (() => {
       kids.push(btn("Set a budget", () => go("categories"), { kind: "ghost", cls: "bt-btn-sm bt-hero-cta" }));
     }
     if (hasPlan) {
+      const rollover = t.carried_in ? ` (${fmtEur(t.carried_in, { sign: true })} rollover)` : "";
+      kids.push(h("p", { class: "bt-hero-line", text: `Budgeted categories: ${fmtEur(t.spent_budgeted)} spent of ${fmtEur(t.budgeted)} available${rollover}.` }),
+        h("p", { class: "bt-hero-line", text: `${fmtEur(t.spent)} total spent, including ${fmtEur(t.spent_unbudgeted)} outside budgets.` }),
+        h("p", { class: "bt-hero-line", text: "Outside spending includes uncategorised payments and does not reduce your remaining budget. This is not a bank balance." }));
+    }
+    if (t.budgeted > 0) {
       const box = h("div", { class: "bt-hero-meter" });
-      const m = meter(t.spent || 0, t.budgeted, 0, null);
+      const m = meter(t.spent_budgeted, t.budgeted, 0, null);
       m.classList.add("bt-meter-hero");
       if (c.is_current) { const pace = h("span", { class: "bt-meter-pace" }); pace.style.left = pct(c.day / c.days); m.append(pace); }
-      box.append(m, h("p", { class: "bt-hero-meter-l" }, h("span", { text: `${Math.round(((t.spent || 0) / t.budgeted) * 100)}% of budget used` }),
+      box.append(m, h("p", { class: "bt-hero-meter-l" }, h("span", { text: `${Math.round((t.spent_budgeted / t.budgeted) * 100)}% of budget used` }),
         c.is_current && c.day ? h("span", { text: `day ${c.day} of ${c.days}` }) : null));
       kids.push(box);
     }
@@ -833,7 +839,7 @@ window.budgetTab = (() => {
     const stat = (k, v, sub) => stats.append(h("div", { class: "bt-stat" }, h("dt", { text: k }), h("dd", {}, v, sub ? h("small", { text: sub }) : null)));
     if (hasPlan && (t.spent_prev_same_day || 0) > 0) {
       const d = (t.spent || 0) - t.spent_prev_same_day;
-      stat("vs last cycle", `${d >= 0 ? "▲" : "▼"} ${fmtWhole(Math.abs(d))}`, d >= 0 ? "more by now" : "less by now");
+      stat("Total vs last cycle", `${d >= 0 ? "▲" : "▼"} ${fmtWhole(Math.abs(d))}`, d >= 0 ? "more by now" : "less by now");
     }
     stat("Income", fmtWhole(t.income || 0), t.income_planned ? `of ${fmtWhole(t.income_planned)} planned` : null);
     stat("Moved to savings", fmtWhole(t.saved || 0), (t.saved || 0) < 0 ? "taken out" : null);
@@ -846,7 +852,7 @@ window.budgetTab = (() => {
   function cumulativeCard(s) {
     const items = [["bt-key-this", "This cycle"], ["bt-key-prev", "Last cycle"]];
     if (s.totals && s.totals.budgeted) items.push(["bt-key-budget", "Budget"]);
-    return card("bt-cum", cardHead("Spending so far", legendLine(items)), chartBox("bt-chart-cum", (b, w) => drawCumulative(b, w, s)));
+    return card("bt-cum", cardHead("All spending so far", legendLine(items)), chartBox("bt-chart-cum", (b, w) => drawCumulative(b, w, s)));
   }
   function dailyCard(s) {
     return card("bt-daily", cardHead("Day by day", h("span", { class: "bt-card-meta", text: "Tap a day for its payments" })), chartBox("bt-chart-daily", (b, w) => drawDaily(b, w, s)));
@@ -1841,6 +1847,14 @@ window.budgetTab = (() => {
 
   // ================================================================ IMPORT
   async function screenImport(el, mine) {
+    if (root().dataset.demo === "true") {
+      el.replaceChildren(screenHead("Import a statement", "Statement imports are disabled in the demo.").el,
+        card("bt-imp-hist-card", cardHead("Import into your own budget"),
+          h("p", {}, "Start a separate budget with ", h("code", { text: "paycycle serve" }), ", then open Import and choose your Revolut CSV."),
+          h("p", {}, "From the terminal, select your budget and run ", h("code", { text: "paycycle import FILE" }), "."),
+          h("p", {}, h("a", { href: "https://github.com/brookewhatnall/paycycle#import-your-statement", text: "Import instructions" }))));
+      return;
+    }
     const [s, imps] = await Promise.all([summary(), get("/imports").catch(() => ({ rows: [] }))]);
     if (mine !== seq) return;
     const hist = list(imps, "rows", "imports");

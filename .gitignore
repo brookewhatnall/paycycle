@@ -11,3 +11,4 @@ dist/
 *.db.bak
 backups/
 .DS_Store
+.rehearsal/

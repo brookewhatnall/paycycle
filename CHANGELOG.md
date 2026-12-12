@@ -2,6 +2,20 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [semantic versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-12
+
+### Added
+- Start a temporary fictional budget with `paycycle serve-demo`. It listens on loopback and blocks CSV imports.
+- Install from source with `scripts/install.sh`. The optional Hermes Agent and OpenClaw skill reads three budget views without copying or migrating the database.
+- Regenerate the standalone screenshots with `scripts/capture_demo.py`.
+
+### Changed
+- Overview and CLI summaries distinguish total spending from spending in budgeted categories and explain what is left. Budget calculations are unchanged.
+- The demo Import screen links to instructions for importing into your own budget.
+
+### Fixed
+- Automatic backups go next to the database the connection has open, even when `PAYCYCLE_DB` points elsewhere.
+
 ## [0.1.0] - 2026-12-10
 
 First public release.

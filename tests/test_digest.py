@@ -33,6 +33,8 @@ def test_digest_contents(conn):
     lines = text.splitlines()
     assert lines[0] == "Budget week — 10 Dec–9 Jan, day 5 of 31"      # calendar day; data staleness is its own line
     assert "Spent €162 (vs €20 at this point last cycle, +710%)" in text
+    assert "€22 spent outside budgets" in text
+    assert "€151.01 left after bills outside budgets" in text
     assert "Over budget: Eating out €30 over" in text
     assert "Groceries" not in text.split("Over budget:")[1].splitlines()[0]
     assert "Top: Eating out €80 · Groceries €60 · Cinema" not in text  # top uses category names, not merchants
