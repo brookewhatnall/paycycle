@@ -1258,7 +1258,7 @@ window.budgetTab = (() => {
         const sum = lines.reduce((a, l) => a + (Number.isFinite(l.amt) ? l.amt : 0), 0);
         const left = total - sum;
         counter.className = `bt-split-left ${left === 0 && !bad ? "bt-tone-ok" : "bt-tone-warn"}`;
-        counter.textContent = bad ? "Fix the amount marked as not a number" : left === 0 ? "✓ €0.00 left to assign" : left > 0 ? `${fmt2(left)} left to assign` : `${fmt2(-left)} too much — take it off a line`;
+        counter.textContent = bad ? "Fix the amount marked as not a number" : left === 0 ? "✓ €0.00 left to assign" : left > 0 ? `${fmt2(left)} left to assign` : `Reduce the split by ${fmt2(-left)}.`;
         const missing = lines.some((l) => l.cid == null || !(l.amt > 0));
         save.disabled = bad || left !== 0 || missing || lines.length < 2;
         hint.textContent = left === 0 && missing ? "Every line needs a category and an amount above €0." : "";
@@ -1565,7 +1565,7 @@ window.budgetTab = (() => {
       if (!isNew) {
         const into = catSelect(cat, "", { empty: "Choose a category…", filter: (x) => x.id !== c.id });
         into.setAttribute("aria-label", "Merge into");
-        const mergeB = confirmBtn("Merge", "Merge — sure?", async () => {
+        const mergeB = confirmBtn("Merge", "Confirm merge", async () => {
           if (!into.value) { err.textContent = "Choose the category to merge into."; return; }
           try { await send("POST", `/categories/${c.id}/merge`, { into: Number(into.value) }); close(false); toast(`${c.name} merged`); render(); } catch (e) { err.textContent = e.message; }
         });
@@ -1573,7 +1573,7 @@ window.budgetTab = (() => {
           h("p", { class: "bt-help", text: "Merging moves every payment, rule and budget into the other category, then archives this one." }),
           h("div", { class: "bt-inline" }, into, mergeB),
           h("p", { class: "bt-help", text: "Archiving hides it from pickers. Old payments keep it." }),
-          confirmBtn("Archive category", "Archive — sure?", async () => {
+          confirmBtn("Archive category", "Confirm archive", async () => {
             try { await send("POST", `/categories/${c.id}/archive`, {}); close(false); toast(`${c.name} archived`); render(); } catch (e) { err.textContent = e.message; }
           })));
       }
@@ -1631,7 +1631,7 @@ window.budgetTab = (() => {
       body.append(field("Name", name), colour.el, icon.el);
       if (!isNew) body.append(h("details", { class: "bt-danger" }, h("summary", { text: "Archive group" }),
         h("p", { class: "bt-help", text: "Its categories move to Ungrouped. Nothing is deleted." }),
-        confirmBtn("Archive group", "Archive — sure?", async () => {
+        confirmBtn("Archive group", "Confirm archive", async () => {
           try { await send("POST", `/groups/${g.id}/archive`, {}); close(false); toast(`${g.name} archived`); render(); } catch (e) { err.textContent = e.message; }
         })));
       body.append(err);
@@ -1827,7 +1827,7 @@ window.budgetTab = (() => {
         h("div", { class: "bt-field" }, startLabel, start, startHelp), colour.el, icon.el);
       syncMode();
       if (!isNew) body.append(h("details", { class: "bt-danger" }, h("summary", { text: "Archive goal" }), h("p", { class: "bt-help", text: "Hides the goal. Nothing else changes." }),
-        confirmBtn("Archive goal", "Archive — sure?", async () => { try { await send("POST", `/goals/${g.id}/archive`, {}); close(false); toast(`${g.name} archived`); render(); } catch (e) { err.textContent = e.message; } })));
+        confirmBtn("Archive goal", "Confirm archive", async () => { try { await send("POST", `/goals/${g.id}/archive`, {}); close(false); toast(`${g.name} archived`); render(); } catch (e) { err.textContent = e.message; } })));
       body.append(err);
       foot.append(btn(isNew ? "Create goal" : "Save", async () => {
         err.textContent = "";
